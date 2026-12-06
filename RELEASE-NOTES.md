@@ -4,7 +4,7 @@ December 6, 2026 · Internal test build
 
 StandUp is an offline break reminder for Windows. It defaults to 60 minutes of work followed by a 5-minute break. During work, a compact widget shows the countdown and can be hidden to the system tray.
 
-## Changes since the previous test build
+## Break controls
 
 - Breaks show a full-screen countdown on every monitor by default. **Add 2 minutes** extends the current break and updates all displays.
 - **Skip break** ends the break and stops the playing alert, including a custom sound.
