@@ -207,7 +207,7 @@ Full schema and validation: `02-ARCHITECTURE.md` §5.
 
 ## 12. Open questions
 
-1. **Installer size.** Is a ~60–80 MB installer acceptable? If not, the alternative is a **.NET Framework 4.8.1** build (still C#/WinForms, ~2 MB installer, no runtime to ship, ships with Win 10 22H2/11) at the cost of an older language/runtime baseline. Decide before M0 ends; the Core/App split keeps either option open.
+1. **Installer size (resolved).** Up to 80 MB is acceptable for v1. Ship the self-contained .NET 10 build as specified in Architecture D3.
 2. Final product name (placeholder "StandUp") and `AppId` GUID.
 3. Code-signing certificate source and budget.
 4. Default chime: commission or CC0 asset (record the license in `assets/LICENSES.md`).

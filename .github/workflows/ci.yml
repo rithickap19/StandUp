@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build -c Release -warnaserror --no-restore
+      - run: dotnet test -c Release --no-build
+      - run: dotnet publish src/StandUp.App -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true --no-restore -o publish
+      - uses: actions/upload-artifact@v6
+        with:
+          name: StandUp-win-x64
+          path: publish/
+          if-no-files-found: error

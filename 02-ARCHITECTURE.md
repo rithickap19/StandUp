@@ -12,7 +12,7 @@ All code below is a **sketch**. Compile it, verify APIs against current docs, an
 |----|----------|------------------------|--------|
 | D1 | **C# + .NET 10 LTS + Windows Forms** | WPF, WinUI 3, MAUI (heavier: more assemblies, composition/XAML engines); Win32 + Native AOT (lowest memory, but all UI hand-built) | WinForms is the lightest managed UI stack, has a first-class tray API (`NotifyIcon`), standard controls give UI Automation for free, and a 260×64 widget does not need more. Win32/AOT stays as the escape hatch in `05` §8. |
 | D2 | **Two assemblies:** `StandUp.Core` (pure logic) + `StandUp.App` (Windows UI/platform) | Single project | Core is unit-testable with a fake clock, and the UI can be disposed and recreated without losing state. Parallel agents work against Core interfaces. |
-| D3 | **Self-contained, ReadyToRun, `win-x64`, not single-file** | Framework-dependent (needs admin to install runtime); .NET Framework 4.8.1 (no runtime to ship, tiny installer, older language/runtime) | Zero prerequisites and no admin. ReadyToRun reduces JIT work and memory. See PRD Open Question 1 for the size trade-off. |
+| D3 | **Self-contained, ReadyToRun, `win-x64`, not single-file** | Framework-dependent or .NET Framework 4.8.1 | Zero prerequisites and no admin. ReadyToRun reduces JIT work and memory. The product owner accepted an installer up to 80 MB for v1. |
 | D4 | **One-shot timer to next deadline**, UTC wall-clock deadlines; 1 Hz UI timer **only while the widget is visible** | Periodic 1 s tick everywhere | No wake-ups while in tray; correct after sleep because every wake re-reads the clock. |
 | D5 | **Dispose the Form when hidden** (`LowMemoryMode`), then `GC` + working-set trim | Keep hidden Form alive | Forms, handles, GDI objects and managed UI state are released; only tray icon + engine remain. |
 | D6 | **Inno Setup 6** for the installer | WiX (MSI/Burn; custom UI is heavy), NSIS, MSIX | Easy custom wizard pages in Pascal Script, per-user install, `{param:}` for silent install, `uninsdeletevalue` for clean autostart removal. |
@@ -38,7 +38,7 @@ Rules: the engine is thread-safe (a lock around state, events raised **outside**
 
 ## 3. Solution and project settings
 
-Single source of naming: `Directory.Build.props` defines `Product`, `Company`, `Version`; the Inno script receives the version via `/DAppVersion=`.
+Single source of naming: `Directory.Build.props` defines `Product`, `Company`, and `Version`. The App assembly takes its name from `Product`. The Inno script receives the version via `/DAppVersion=`.
 
 `src/StandUp.App/StandUp.App.csproj` (excerpt):
 
@@ -47,7 +47,7 @@ Single source of naming: `Directory.Build.props` defines `Product`, `Company`, `
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <AssemblyName>StandUp</AssemblyName>
+    <AssemblyName>$(Product)</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -230,7 +230,7 @@ public sealed record SaveResult(bool Ok, AppSettings Settings, IReadOnlyList<Val
 
 ### 5.4 Formatting
 
-`TimeFormat.Format(TimeSpan remaining, Span<char>/string)` → `M:SS` below 1 h, `H:MM:SS` from 1 h. Round **up** to whole seconds. Allocation-free overload (`TryFormat`) for the 1 Hz path.
+`TimeFormat.Format(TimeSpan remaining, Span<char>/string)` → `M:SS` through 1 h (`60:00`), `H:MM:SS` above 1 h. Round **up** to whole seconds. Allocation-free overload (`TryFormat`) for the 1 Hz path.
 
 ## 6. App composition (`StandUp.App`)
 
@@ -269,7 +269,7 @@ Fallbacks: custom file missing/unplayable → default chime + one-time notice; n
 | Service | Implementation notes |
 |---------|---------------------|
 | `SingleInstance` | Named `Mutex` (`StandUp.Mutex`, same name used by Inno `AppMutex`). Signal: `RegisterWindowMessage("StandUp.Show")` broadcast via `PostMessage(HWND_BROADCAST…)` to the hidden top-level window in the first instance. **No permanent extra thread.** |
-| `PowerSessionEvents` | `SystemEvents.PowerModeChanged` (Suspend/Resume), `SessionSwitch` (SessionLock/SessionUnlock), `TimeChanged`, `UserPreferenceChanged` (theme). Records `awaySince` on suspend/lock; on resume/unlock calls `engine.NotifySystemResumed()` then `engine.NotifyAway(now - awaySince)`. **Unsubscribe on exit.** |
+| `PowerSessionEvents` | `SystemEvents.PowerModeChanged` (Suspend/Resume), `SessionSwitch` (SessionLock/SessionUnlock), `TimeChanged`, `UserPreferenceChanged` (theme). Records `awaySince` on suspend/lock. On resume/unlock with a known away duration, calls `engine.NotifyAway(now - awaySince)`, which applies the away rule before checking the deadline. If the duration is unknown, calls `engine.NotifySystemResumed()`. **Unsubscribe on exit.** |
 | `Autostart` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `StandUp` = `"<exe path>" --autostart`. Same value name as the installer. Setting toggled → write/delete value. |
 | `AudioPlayer` | MCI via `mciSendStringW`: `open "<path>" type mpegvideo alias su_alert` → `setaudio su_alert volume to <0–1000>` → `play su_alert`; read `status su_alert length`; one-shot timer `min(length, 30 s)` → `close su_alert`. Open the device **only while playing**. Verify `.wav` and `.mp3` volume control on Win 10 and Win 11; if unreliable → D7 fallback. |
 | `MemoryTrimmer` | `TrimSoon()` debounced ~3 s after the last Form disposal: `GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true)`; `GC.WaitForPendingFinalizers()`; `SetProcessWorkingSetSize(handle, -1, -1)` (or `EmptyWorkingSet`). Called on transitions only — **never on a timer** (working-set trimming just re-faults pages if repeated). |

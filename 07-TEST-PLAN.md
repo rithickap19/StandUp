@@ -25,7 +25,7 @@ All use `FakeTimeProvider`; `Advance()` drives timers. Defaults interval 60 min,
 | TC-ENG-09 | `ApplyTiming` while paused | Stays paused, `Remaining = new interval` | FR-31 |
 | TC-ENG-10 | Timer callback fires early (clock behind deadline) | Re-arms for remainder; no transition | `02` §4.3 |
 | TC-ENG-11 | Clock jumps +2 h past Working deadline (resume), then `NotifySystemResumed` | `BreakStarted` once with `Lateness ≈ 2 h − 60 min` | FR-04 |
-| TC-ENG-12 | `NotifyAway(≥ Break)` while Working with deadline passed | Fresh Working interval, **no** `BreakStarted` | FR-06 |
+| TC-ENG-12 | `NotifyAway(≥ Break)` while Working, both before and after the deadline | Fresh Working interval, **no** `BreakStarted` | FR-06 |
 | TC-ENG-13 | `NotifyAway(< Break)` with deadline passed | Normal `BreakStarted` | FR-06 |
 | TC-ENG-14 | Break deadline passed while away ≥ Break | Working fresh, no end alert | FR-06 |
 | TC-ENG-15 | Snapshot semantics | Paused ⇒ `EndsAtUtc == null`, `Remaining` frozen; running ⇒ `EndsAtUtc` set | `02` §4.1 |
@@ -46,7 +46,7 @@ All use `FakeTimeProvider`; `Advance()` drives timers. Defaults interval 60 min,
 | TC-SET-09 | Seed merge: valid seed + no settings | `settings.json` created with seed values; seed deleted | FR-41, FR-42 |
 | TC-SET-10 | Seed invalid (interval 999, bad sound name) | Defaults for bad fields; app runs | FR-42 |
 | TC-SET-11 | Seed present *and* settings exist | Seed ignored/deleted; settings unchanged | FR-44 |
-| TC-SET-12 | `TimeFormat`: 0 s, 59.1 s, 60 s, 59 m 59.5 s, 1 h, 8 h | `0:00`, `1:00`(round-up), `1:00`, `60:00`, `1:00:00`, `8:00:00`; no allocation in `TryFormat` | FR-20 |
+| TC-SET-12 | `TimeFormat`: 0 s, 59.1 s, 60 s, 59 m 59.5 s, 1 h, 1 h 1 s, 8 h | `0:00`, `1:00` (round-up), `1:00`, `60:00`, `60:00`, `1:00:01`, `8:00:00`; no allocation in `TryFormat` | FR-20 |
 
 ## 3. UI tests (manual, M3/M6)
 
