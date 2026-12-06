@@ -13,7 +13,7 @@ The unsigned installer is for internal testing. Public builds require signing bo
 Silent example:
 
 ```powershell
-.\dist\StandUp-Setup-0.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /Interval=45 /Break=10 /Autostart=0
+.\dist\StandUp-Setup-0.1.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /Interval=45 /Break=10 /Autostart=0
 ```
 
 The installer preserves saved settings on upgrade. Use **Installed apps** in Windows to uninstall it. The uninstall prompt defaults to keeping settings and the copied custom sound. Silent uninstall keeps data.
