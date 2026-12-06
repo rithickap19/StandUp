@@ -1,3 +1,5 @@
+using StandUp.App.Platform;
+
 namespace StandUp.App;
 
 internal static class Program
@@ -6,7 +8,8 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        using var context = new TrayApplicationContext();
+        var settings = new FileSettingsStore(AppPaths.ForCurrentUser(), TimeProvider.System);
+        using var context = new TrayApplicationContext(settings.SettingsWereReset);
         Application.Run(context);
     }
 }

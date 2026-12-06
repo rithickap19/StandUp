@@ -22,5 +22,6 @@
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
     <ProjectReference Include="../StandUp.Core/StandUp.Core.csproj" />
+    <InternalsVisibleTo Include="StandUp.App.Tests" />
   </ItemGroup>
 </Project>

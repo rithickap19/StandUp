@@ -197,7 +197,7 @@ public sealed record AppSettings
 }
 ```
 
-JSON: camelCase, enums as strings (`JsonStringEnumConverter<T>`), indented. Use a `JsonSerializerContext` with `[JsonSerializable(typeof(AppSettings))]` and `[JsonSerializable(typeof(InstallSeed))]` — **no reflection-based serialization anywhere**.
+JSON uses indented camelCase property names and camelCase enum strings. The enum converter defaults unknown values without losing other settings. The source-generated context includes `AppSettings` and `InstallSeed`. Explicit JSON constructors use the same defaults as new settings instances when fields are omitted.
 
 ### 5.2 Validation (Core, pure)
 
@@ -227,7 +227,7 @@ public sealed record SaveResult(bool Ok, AppSettings Settings, IReadOnlyList<Val
 - Paths: `AppPaths.DataDir = %LOCALAPPDATA%\StandUp\`; `settings.json`; `sounds\`; `install-seed.json`; `logs\standup.log`.
 - **Atomic write:** write `settings.json.tmp` → `File.Replace`/`File.Move(overwrite)`.
 - **Corrupt file:** rename to `settings.corrupt-<yyyyMMddHHmmss>.json` (keep at most 3), load defaults, log a warning, show a one-time non-blocking notice.
-- **First run seed:** if `settings.json` is missing and `install-seed.json` exists → merge seed over defaults → `Sanitize` → write `settings.json` → delete seed. Seed schema in `04-INSTALLER-SPEC.md` §6. An invalid seed is ignored (defaults), never fatal.
+- **First run seed:** if `settings.json` is missing and `install-seed.json` exists, read each installer field independently, preserve valid choices, and use defaults for invalid fields. Validate the break against the resolved interval, then sanitize the result to preserve a valid interval/break pair. Malformed JSON or an unsupported seed schema version falls back to all defaults. Delete the seed only after the first settings write succeeds, or when settings already exist. Seed schema in `04-INSTALLER-SPEC.md` §6.
 
 ### 5.4 Formatting
 

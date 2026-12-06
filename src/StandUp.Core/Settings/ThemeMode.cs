@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace StandUp.Core.Settings;
 
 /// <summary>Identifies the widget color theme.</summary>
+[JsonConverter(typeof(SettingsEnumConverter<ThemeMode>))]
 public enum ThemeMode
 {
     /// <summary>Follow Windows appearance preferences.</summary>

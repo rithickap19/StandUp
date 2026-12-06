@@ -97,7 +97,7 @@ Only when the page was not skipped due to upgrade:
 }
 ```
 
-`soundFile` is omitted/`null` when no sound was chosen. App behavior on first run (`02` §5.3): `settings.json` missing + seed present → merge over defaults (`soundFile` ⇒ `Sound.Source = Custom`, `CustomFileName = soundFile`) → `Sanitize` → write `settings.json` → delete the seed. Invalid seed ⇒ defaults. The app then reconciles `StartWithWindows` with the actual `Run` value.
+`soundFile` is omitted or `null` when no sound was chosen. On first run, the app preserves valid seed fields and defaults invalid fields. A valid sound file name selects the custom sound. The app validates the resulting interval and break pair, writes `settings.json`, and deletes the seed after a successful write. Malformed JSON and unsupported seed schema versions use all defaults. The app then reconciles `StartWithWindows` with the actual `Run` value.
 
 ## 6a. Pascal Script sketch (`[Code]`) — adapt, compile, test
 
