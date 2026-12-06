@@ -1,4 +1,5 @@
 using StandUp.App.Platform;
+using StandUp.Core.Engine;
 
 namespace StandUp.App;
 
@@ -16,8 +17,35 @@ internal static class Program
             return;
         }
 #endif
-        var settings = new FileSettingsStore(paths, TimeProvider.System);
-        using var context = new TrayApplicationContext(settings.SettingsWereReset);
+        using var instance = SingleInstance.TryAcquire();
+        if (instance is null)
+        {
+            return;
+        }
+
+        var clock = TimeProvider.System;
+        var log = new Log(paths.Log, clock);
+        var store = new FileSettingsStore(paths, clock);
+        var settings = store.Current;
+        using var engine = new TimerEngine(clock, new EngineTiming(
+            TimeSpan.FromMinutes(settings.IntervalMinutes), TimeSpan.FromMinutes(settings.BreakMinutes)));
+        using var windows = new WindowCoordinator(engine, store, clock, log);
+        using var ui = new WindowsFormsSynchronizationContext();
+        using var context = new TrayApplicationContext(instance, windows, engine, ui, clock);
+        using var power = new PowerSessionEvents(engine, clock);
+        engine.Start();
+
+        if (!Array.Exists(args, arg => string.Equals(arg, "--autostart", StringComparison.OrdinalIgnoreCase)) ||
+            !settings.StartMinimizedOnLogin)
+        {
+            windows.ShowWidget(activate: true);
+        }
+
+        if (store.SettingsWereReset)
+        {
+            context.ShowNotification("Settings reset", "Settings were damaged and have been reset to defaults.", ToolTipIcon.Warning);
+        }
+
         Application.Run(context);
     }
 }

@@ -33,4 +33,18 @@ internal static partial class NativeMethods
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(nint window, uint attribute, in int value, uint size);
+
+    [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial uint RegisterWindowMessage(string name);
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool PostMessage(nint window, uint message, nint wParam, nint lParam);
+
+    internal static void TrimCurrentWorkingSet() =>
+        SetProcessWorkingSetSize(new nint(-1), nuint.MaxValue, nuint.MaxValue);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetProcessWorkingSetSize(nint process, nuint minimum, nuint maximum);
 }

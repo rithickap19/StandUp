@@ -1,0 +1,142 @@
+using StandUp.App.Platform;
+using StandUp.App.Ui;
+using StandUp.Core.Engine;
+using StandUp.Core.Settings;
+
+namespace StandUp.App;
+
+internal sealed class WindowCoordinator(
+    ITimerEngine engine, ISettingsStore store, TimeProvider clock, Log log) : IDisposable
+{
+    private readonly MemoryTrimmer trimmer = new(clock);
+    private WidgetForm? widget;
+    private Point? lastPosition;
+
+    internal bool IsVisible => widget?.Visible == true;
+
+    internal event EventHandler? SettingsRequested;
+    internal event EventHandler? VisibilityChanged;
+
+    internal void ShowWidget(bool activate)
+    {
+        trimmer.Cancel();
+        if (widget is null)
+        {
+            var settings = store.Current;
+            widget = new WidgetForm(engine.Snapshot, settings, clock, log);
+            widget.PauseRequested += OnPause;
+            widget.SkipRequested += OnSkip;
+            widget.SettingsRequested += OnSettings;
+            widget.HideRequested += OnHide;
+            var saved = settings.Window;
+            var position = lastPosition ?? (saved.X is { } x && saved.Y is { } y ? new Point(x, y) : null);
+            widget.Location = FitWidget(widget.Size, position);
+        }
+
+        widget.WindowState = FormWindowState.Normal;
+        widget.Render(engine.Snapshot);
+        if (!widget.Visible)
+        {
+            widget.Show();
+            widget.Location = FitWidget(widget.Size, widget.Location);
+            VisibilityChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (activate)
+        {
+            widget.Activate();
+        }
+    }
+
+    internal void HideWidget()
+    {
+        if (widget is not { Visible: true })
+        {
+            return;
+        }
+
+        SavePosition();
+        if (store.Current.LowMemoryMode)
+        {
+            DisposeWidget();
+            trimmer.TrimSoon();
+        }
+        else
+        {
+            widget.Hide();
+        }
+
+        VisibilityChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void Render(TimerSnapshot snapshot) => widget?.Render(snapshot);
+
+    internal void OpenSettings()
+    {
+        ShowWidget(activate: true);
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Dispose()
+    {
+        SavePosition();
+        DisposeWidget();
+        trimmer.Dispose();
+    }
+
+    private void DisposeWidget()
+    {
+        if (widget is not { } form)
+        {
+            return;
+        }
+
+        widget = null;
+        form.PauseRequested -= OnPause;
+        form.SkipRequested -= OnSkip;
+        form.SettingsRequested -= OnSettings;
+        form.HideRequested -= OnHide;
+        form.Dispose();
+    }
+
+    private void SavePosition()
+    {
+        if (widget is not { Visible: true })
+        {
+            return;
+        }
+
+        var current = store.Current;
+        var position = widget.Location;
+        lastPosition = position;
+        if (current.Window.X != position.X || current.Window.Y != position.Y)
+        {
+            store.Save(current with { Window = new WindowPlacement { X = position.X, Y = position.Y } });
+        }
+    }
+
+    private static Point FitWidget(Size size, Point? desired)
+    {
+        if (desired is { } point)
+        {
+            var area = Screen.FromRectangle(new Rectangle(point, size)).WorkingArea;
+            if (area.IntersectsWith(new Rectangle(point, size)))
+            {
+                return new(Math.Clamp(point.X, area.Left, Math.Max(area.Left, area.Right - size.Width)),
+                    Math.Clamp(point.Y, area.Top, Math.Max(area.Top, area.Bottom - size.Height)));
+            }
+        }
+
+        var primary = Screen.PrimaryScreen?.WorkingArea ?? Screen.FromPoint(Point.Empty).WorkingArea;
+        return new(Math.Max(primary.Left, primary.Right - size.Width - 16),
+            Math.Max(primary.Top, primary.Bottom - size.Height - 16));
+    }
+
+    private void OnPause(object? sender, EventArgs e) => engine.TogglePause();
+
+    private void OnSkip(object? sender, EventArgs e) => engine.SkipBreak();
+
+    private void OnSettings(object? sender, EventArgs e) => OpenSettings();
+
+    private void OnHide(object? sender, EventArgs e) => widget?.BeginInvoke(new Action(HideWidget));
+}

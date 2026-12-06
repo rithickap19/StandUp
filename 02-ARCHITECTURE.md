@@ -25,7 +25,8 @@ All code below is a **sketch**. Compile it, verify APIs against current docs, an
 StandUp.exe (single process, one UI thread)
 │
 ├─ UI thread (WinForms message loop, started by Application.Run(TrayApplicationContext))
-│    ├─ TrayApplicationContext   owns NotifyIcon + ContextMenuStrip + hidden message window
+│    ├─ TrayApplicationContext   owns NotifyIcon + ContextMenuStrip
+│    ├─ SingleInstance          owns the mutex and hidden message window
 │    ├─ WindowCoordinator        creates/disposes WidgetForm; position persistence; memory trim
 │    ├─ WidgetForm (on demand)   compact view + lazily created SettingsPanel; 1 Hz repaint timer
 │    └─ AlertService             audio (MCI) + balloon tips
@@ -247,14 +248,14 @@ public sealed record SaveResult(bool Ok, AppSettings Settings, IReadOnlyList<Val
 
 ### 6.2 `TrayApplicationContext`
 
-Owns `NotifyIcon` (icon swaps: working / break / paused), `ContextMenuStrip` (Show/Hide, Pause/Resume, Start break now, Skip break, Settings…, Quit), and the hidden message window used for the single-instance "show" signal. Left-click toggles the widget. **Tooltip:** update `NotifyIcon.Text` from `NotifyIcon.MouseMove` (throttled to once per 5 s) so no timer is needed; fall back to a once-per-minute engine wake only if this proves unreliable (record in PR).
+Owns `NotifyIcon` (working, break, and paused icons) and the tray menu. `SingleInstance` owns the hidden message window and signals the tray context to reveal the widget. Left-click toggles the widget. The tooltip refreshes on phase changes and on `NotifyIcon.MouseMove`, throttled to once per five seconds during mouse movement.
 
 ### 6.3 `WindowCoordinator`
 
 - `ShowWidget(bool activate)`: create `WidgetForm` if null; restore (clamped) position; `Show()` (non-activating when `activate == false`); start the 1 Hz UI timer.
 - `HideWidget()`: persist position; stop the UI timer; if `LowMemoryMode` → dispose the Form and `MemoryTrimmer.TrimSoon()`; else `Hide()`.
 - `OpenSettings()`: ensure widget shown; call `WidgetForm.ShowSettings()`.
-- Position clamp: if the saved rectangle does not intersect any `Screen.AllScreens[].WorkingArea`, use the primary working area bottom-right with a 16 px margin.
+- Position clamp: fit a previously saved rectangle within the intersecting monitor's working area. If the monitor is unavailable, use the primary working area's bottom-right corner with a 16 px margin.
 
 ### 6.4 `AlertService` (frozen behavior)
 
@@ -270,7 +271,7 @@ Fallbacks: custom file missing/unplayable → default chime + one-time notice; n
 | Service | Implementation notes |
 |---------|---------------------|
 | `SingleInstance` | Named `Mutex` (`StandUp.Mutex`, same name used by Inno `AppMutex`). Signal: `RegisterWindowMessage("StandUp.Show")` broadcast via `PostMessage(HWND_BROADCAST…)` to the hidden top-level window in the first instance. **No permanent extra thread.** |
-| `PowerSessionEvents` | `SystemEvents.PowerModeChanged` (Suspend/Resume), `SessionSwitch` (SessionLock/SessionUnlock), `TimeChanged`, `UserPreferenceChanged` (theme). Records `awaySince` on suspend/lock. On resume/unlock with a known away duration, calls `engine.NotifyAway(now - awaySince)`, which applies the away rule before checking the deadline. If the duration is unknown, calls `engine.NotifySystemResumed()`. **Unsubscribe on exit.** |
+| `PowerSessionEvents` | Subscribes to power, session lock, and time-change events. Measures away duration with the clock's timestamp and combines overlapping lock and suspend periods. When the machine is both awake and unlocked, it applies the away rule before processing the deadline. It unsubscribes on exit. The widget handles appearance changes through `WM_SETTINGCHANGE`. |
 | `Autostart` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `StandUp` = `"<exe path>" --autostart`. Same value name as the installer. Setting toggled → write/delete value. |
 | `AudioPlayer` | MCI via `mciSendStringW`: `open "<path>" type mpegvideo alias su_alert` → `setaudio su_alert volume to <0–1000>` → `play su_alert`; read `status su_alert length`; one-shot timer `min(length, 30 s)` → `close su_alert`. Open the device **only while playing**. Verify `.wav` and `.mp3` volume control on Win 10 and Win 11; if unreliable → D7 fallback. |
 | `MemoryTrimmer` | `TrimSoon()` debounced ~3 s after the last Form disposal: `GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true)`; `GC.WaitForPendingFinalizers()`; `SetProcessWorkingSetSize(handle, -1, -1)` (or `EmptyWorkingSet`). Called on transitions only — **never on a timer** (working-set trimming just re-faults pages if repeated). |

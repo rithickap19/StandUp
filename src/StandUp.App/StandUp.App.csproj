@@ -7,6 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources/app.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
@@ -24,5 +25,6 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
     <ProjectReference Include="../StandUp.Core/StandUp.Core.csproj" />
     <InternalsVisibleTo Include="StandUp.App.Tests" />
+    <EmbeddedResource Include="Resources/tray-*.ico" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
