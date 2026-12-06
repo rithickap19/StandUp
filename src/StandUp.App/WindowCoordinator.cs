@@ -11,6 +11,7 @@ internal sealed class WindowCoordinator(
     private readonly MemoryTrimmer trimmer = new(clock);
     private WidgetForm? widget;
     private Point? lastPosition;
+    private bool breakPopup;
 
     internal bool IsVisible => widget?.Visible == true;
 
@@ -34,6 +35,7 @@ internal sealed class WindowCoordinator(
         }
 
         widget.WindowState = FormWindowState.Normal;
+        widget.TopMost = breakPopup || store.Current.AlwaysOnTop;
         widget.Render(engine.Snapshot);
         if (!widget.Visible)
         {
@@ -69,7 +71,27 @@ internal sealed class WindowCoordinator(
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    internal void Render(TimerSnapshot snapshot) => widget?.Render(snapshot);
+    internal void Render(TimerSnapshot snapshot)
+    {
+        if (snapshot.Phase == Phase.Working)
+        {
+            breakPopup = false;
+        }
+
+        if (widget is not null)
+        {
+            widget.TopMost = breakPopup || store.Current.AlwaysOnTop;
+            widget.Render(snapshot);
+        }
+    }
+
+    internal void ShowBreakPopup()
+    {
+        breakPopup = true;
+        ShowWidget(activate: false);
+    }
+
+    internal void ShowNotice(string text) => widget?.ShowNotice(text);
 
     internal void OpenSettings()
     {

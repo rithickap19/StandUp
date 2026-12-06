@@ -47,4 +47,15 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetProcessWorkingSetSize(nint process, nuint minimum, nuint maximum);
+
+    internal static unsafe uint MciCommand(string command, Span<char> response)
+    {
+        fixed (char* output = response)
+        {
+            return MciSendString(command, output, (uint)response.Length, 0);
+        }
+    }
+
+    [LibraryImport("winmm.dll", EntryPoint = "mciSendStringW", StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial uint MciSendString(string command, char* output, uint length, nint callback);
 }

@@ -26,5 +26,6 @@
     <ProjectReference Include="../StandUp.Core/StandUp.Core.csproj" />
     <InternalsVisibleTo Include="StandUp.App.Tests" />
     <EmbeddedResource Include="Resources/tray-*.ico" LogicalName="%(Filename)%(Extension)" />
+    <Content Include="Resources/default-chime.wav" CopyToOutputDirectory="PreserveNewest" TargetPath="default-chime.wav" />
   </ItemGroup>
 </Project>

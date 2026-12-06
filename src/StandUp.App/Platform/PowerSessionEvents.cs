@@ -12,6 +12,19 @@ internal sealed class PowerSessionEvents : IDisposable
     private bool locked;
     private bool suspended;
 
+    internal event EventHandler? Returned;
+
+    internal bool IsAway
+    {
+        get
+        {
+            lock (gate)
+            {
+                return awaySince.HasValue;
+            }
+        }
+    }
+
     internal PowerSessionEvents(ITimerEngine engine, TimeProvider clock)
     {
         this.engine = engine;
@@ -57,6 +70,7 @@ internal sealed class PowerSessionEvents : IDisposable
 
     private void RecordPresence(bool isLock, bool away)
     {
+        bool returned = false;
         lock (gate)
         {
             if (isLock)
@@ -78,11 +92,17 @@ internal sealed class PowerSessionEvents : IDisposable
             {
                 awaySince = null;
                 engine.NotifyAway(clock.GetElapsedTime(start));
+                returned = true;
             }
             else
             {
                 engine.NotifySystemResumed();
             }
+        }
+
+        if (returned)
+        {
+            Returned?.Invoke(this, EventArgs.Empty);
         }
     }
 }

@@ -1,4 +1,5 @@
 using StandUp.App.Platform;
+using StandUp.App.Services;
 using StandUp.Core.Engine;
 
 namespace StandUp.App;
@@ -33,6 +34,8 @@ internal static class Program
         using var ui = new WindowsFormsSynchronizationContext();
         using var context = new TrayApplicationContext(instance, windows, engine, ui, clock);
         using var power = new PowerSessionEvents(engine, clock);
+        using var audio = new AudioPlayer(clock, log);
+        using var alerts = new AlertService(engine, store, windows, context, power, audio, paths, clock, ui);
         engine.Start();
 
         if (!Array.Exists(args, arg => string.Equals(arg, "--autostart", StringComparison.OrdinalIgnoreCase)) ||
