@@ -1,75 +1,301 @@
 namespace StandUp.Core.Engine;
 
-/// <summary>Provides the timer engine entry point for the application.</summary>
+/// <summary>Runs the work and break schedule using a single one-shot timer.</summary>
 public sealed class TimerEngine : ITimerEngine
 {
+    private static readonly TimeSpan MaximumTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
+    private readonly object gate = new();
+    private readonly TimeProvider time;
+    private readonly ITimer timer;
+    private EngineTiming timing;
+    private Phase phase;
+    private DateTimeOffset? deadline;
+    private TimeSpan pausedRemaining;
+    private bool started;
+    private bool paused;
+    private bool disposed;
+    private int completedBreaks;
+
     /// <summary>Creates an engine with the supplied clock and schedule.</summary>
     public TimerEngine(TimeProvider time, EngineTiming timing)
     {
         ArgumentNullException.ThrowIfNull(time);
-        ArgumentNullException.ThrowIfNull(timing);
+        ValidateTiming(timing);
+        this.time = time;
+        this.timing = timing;
+        timer = time.CreateTimer(OnDeadline, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     /// <inheritdoc />
-    public TimerSnapshot Snapshot => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public event EventHandler<TimerSnapshot> SnapshotChanged
+    public TimerSnapshot Snapshot
     {
-        add => throw PendingImplementation();
-        remove => throw PendingImplementation();
+        get
+        {
+            lock (gate)
+            {
+                return Capture(time.GetUtcNow());
+            }
+        }
     }
 
     /// <inheritdoc />
-    public event EventHandler<BreakEventArgs> BreakStarted
+    public event EventHandler<TimerSnapshot>? SnapshotChanged;
+
+    /// <inheritdoc />
+    public event EventHandler<BreakEventArgs>? BreakStarted;
+
+    /// <inheritdoc />
+    public event EventHandler<BreakEventArgs>? BreakEnded;
+
+    /// <inheritdoc />
+    public void Start() => BeginWorkCycle(onlyIfStopped: true);
+
+    /// <inheritdoc />
+    public void Pause() => ChangePause(true);
+
+    /// <inheritdoc />
+    public void Resume() => ChangePause(false);
+
+    /// <inheritdoc />
+    public void TogglePause() => ChangePause(null);
+
+    /// <inheritdoc />
+    public void SkipBreak()
     {
-        add => throw PendingImplementation();
-        remove => throw PendingImplementation();
+        TimerSnapshot snapshot;
+        lock (gate)
+        {
+            if (disposed || !started || phase != Phase.Break)
+            {
+                return;
+            }
+
+            snapshot = BeginPhase(Phase.Working, time.GetUtcNow());
+        }
+
+        SnapshotChanged?.Invoke(this, snapshot);
     }
 
     /// <inheritdoc />
-    public event EventHandler<BreakEventArgs> BreakEnded
+    public void StartBreakNow()
     {
-        add => throw PendingImplementation();
-        remove => throw PendingImplementation();
+        TimerSnapshot snapshot;
+        lock (gate)
+        {
+            if (disposed || !started || paused || phase != Phase.Working)
+            {
+                return;
+            }
+
+            snapshot = BeginPhase(Phase.Break, time.GetUtcNow());
+        }
+
+        Publish(snapshot, TimeSpan.Zero);
     }
 
     /// <inheritdoc />
-    public void Start() => throw PendingImplementation();
+    public void Restart() => BeginWorkCycle(onlyIfStopped: false);
 
     /// <inheritdoc />
-    public void Pause() => throw PendingImplementation();
+    public void ApplyTiming(EngineTiming timing)
+    {
+        ValidateTiming(timing);
+        TimerSnapshot snapshot;
+        lock (gate)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            this.timing = timing;
+            var now = time.GetUtcNow();
+            if (paused)
+            {
+                phase = Phase.Working;
+                pausedRemaining = timing.Interval;
+                snapshot = Capture(now);
+            }
+            else
+            {
+                snapshot = started ? BeginPhase(Phase.Working, now) : Capture(now);
+            }
+        }
+
+        SnapshotChanged?.Invoke(this, snapshot);
+    }
 
     /// <inheritdoc />
-    public void Resume() => throw PendingImplementation();
+    public void NotifyAway(TimeSpan awayFor) => Reevaluate(awayFor);
 
     /// <inheritdoc />
-    public void TogglePause() => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void SkipBreak() => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void StartBreakNow() => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void Restart() => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void ApplyTiming(EngineTiming timing) => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void NotifyAway(TimeSpan awayFor) => throw PendingImplementation();
-
-    /// <inheritdoc />
-    public void NotifySystemResumed() => throw PendingImplementation();
+    public void NotifySystemResumed() => Reevaluate(TimeSpan.Zero);
 
     /// <inheritdoc />
     public void Dispose()
     {
-        // The bootstrap stub owns no resources.
+        lock (gate)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+        }
+
+        timer.Dispose();
     }
 
-    private static NotImplementedException PendingImplementation() =>
-        new("The timer engine is tracked in issue #2.");
+    private TimeSpan PhaseLength => phase == Phase.Working ? timing.Interval : timing.Break;
+
+    private void BeginWorkCycle(bool onlyIfStopped)
+    {
+        TimerSnapshot snapshot;
+        lock (gate)
+        {
+            if (disposed || (started && onlyIfStopped))
+            {
+                return;
+            }
+
+            started = true;
+            snapshot = BeginPhase(Phase.Working, time.GetUtcNow());
+        }
+
+        SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    private void ChangePause(bool? pause)
+    {
+        TimerSnapshot snapshot;
+        bool expired = false;
+        lock (gate)
+        {
+            if (disposed || !started || pause == paused)
+            {
+                return;
+            }
+
+            var now = time.GetUtcNow();
+            if (paused && pausedRemaining == TimeSpan.Zero)
+            {
+                snapshot = AdvancePhase(now);
+                expired = true;
+            }
+            else
+            {
+                if (paused)
+                {
+                    deadline = now + pausedRemaining;
+                    Arm(pausedRemaining);
+                }
+                else
+                {
+                    pausedRemaining = RemainingAt(now);
+                    deadline = null;
+                    timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                }
+
+                paused = !paused;
+                snapshot = Capture(now);
+            }
+        }
+
+        Publish(snapshot, expired ? TimeSpan.Zero : null);
+    }
+
+    private void OnDeadline(object? state) => Reevaluate(TimeSpan.Zero);
+
+    private void Reevaluate(TimeSpan awayFor)
+    {
+        TimerSnapshot snapshot;
+        TimeSpan? lateness = null;
+        lock (gate)
+        {
+            if (disposed || !started)
+            {
+                return;
+            }
+
+            var now = time.GetUtcNow();
+            if (awayFor >= timing.Break)
+            {
+                snapshot = BeginPhase(Phase.Working, now);
+            }
+            else if (deadline is not { } due)
+            {
+                return;
+            }
+            else if (now < due)
+            {
+                Arm(due - now);
+                return;
+            }
+            else
+            {
+                lateness = now - due;
+                snapshot = AdvancePhase(now);
+            }
+        }
+
+        Publish(snapshot, lateness);
+    }
+
+    private TimerSnapshot AdvancePhase(DateTimeOffset now)
+    {
+        if (phase == Phase.Break)
+        {
+            completedBreaks++;
+            return BeginPhase(Phase.Working, now);
+        }
+
+        return BeginPhase(Phase.Break, now);
+    }
+
+    private TimerSnapshot BeginPhase(Phase next, DateTimeOffset now)
+    {
+        phase = next;
+        paused = false;
+        deadline = now + PhaseLength;
+        Arm(PhaseLength);
+        return Capture(now);
+    }
+
+    private void Arm(TimeSpan delay) =>
+        timer.Change(delay < MaximumTimerDelay ? delay : MaximumTimerDelay, Timeout.InfiniteTimeSpan);
+
+    private TimeSpan RemainingAt(DateTimeOffset now)
+    {
+        if (paused)
+        {
+            return pausedRemaining;
+        }
+
+        return deadline is { } due
+            ? TimeSpan.FromTicks(Math.Max(0, (due - now).Ticks))
+            : PhaseLength;
+    }
+
+    private TimerSnapshot Capture(DateTimeOffset now) =>
+        new(phase, paused, deadline, RemainingAt(now), PhaseLength, completedBreaks);
+
+    private void Publish(TimerSnapshot snapshot, TimeSpan? lateness)
+    {
+        SnapshotChanged?.Invoke(this, snapshot);
+        if (lateness is { } elapsed)
+        {
+            var handlers = snapshot.Phase == Phase.Break ? BreakStarted : BreakEnded;
+            handlers?.Invoke(this, new BreakEventArgs(elapsed));
+        }
+    }
+
+    private static void ValidateTiming(EngineTiming timing)
+    {
+        ArgumentNullException.ThrowIfNull(timing);
+        if (timing.Interval <= TimeSpan.Zero || timing.Break <= TimeSpan.Zero || timing.Break >= timing.Interval)
+        {
+            throw new ArgumentOutOfRangeException(nameof(timing), "The work interval must be longer than a positive break.");
+        }
+    }
 }

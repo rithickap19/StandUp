@@ -153,6 +153,7 @@ States: `Working`, `WorkingPaused`, `Break`, `BreakPaused`.
 4. Paused states have **no armed timer**.
 5. Events are raised after releasing the lock; handlers must not call back synchronously into engine methods that re-enter the lock.
 6. The engine never reads `DateTime.Now`, never uses `Thread.Sleep`, never allocates per second.
+7. If a pause freezes zero remaining time, resuming completes that phase immediately. A clock rollback beyond the platform timer's maximum delay uses a one-shot capped at that maximum and rechecks the deadline on wake.
 
 ### 4.4 Away / sleep rules (FR-04, FR-06)
 
