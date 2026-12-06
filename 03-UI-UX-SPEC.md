@@ -131,7 +131,7 @@ None required. Optional: 120 ms cross-fade of the phase label (opacity only) —
 
 ## 7. Accessibility checklist
 
-- [ ] Every button has `AccessibleName` and `AccessibleDescription`; the time label exposes `AccessibleRole = Timer` and a name like "Time until next break".
+- [ ] Every button has `AccessibleName` and `AccessibleDescription`. The time label uses WinForms' `AccessibleRole.Clock` and exposes "Time until next break" or "Break time remaining", depending on phase.
 - [ ] Phase changes are announced through an off-screen/accessible label update (not every second).
 - [ ] Tab order: Pause → (Skip) → Settings → Minimize; settings: top to bottom; Save/Cancel last. No keyboard traps; `Esc` leaves settings.
 - [ ] Visible focus indicator on every focusable control, in light and dark.
@@ -158,3 +158,7 @@ Error formula: **what happened + why + how to fix it.** No modal dialogs for non
 ## 9. Edge cases the UI must handle
 
 Saved position off-screen (monitor unplugged) · DPI change while visible · very long custom file names (ellipsis) · theme change while open · system fonts missing `Segoe UI Variable` · `H:MM:SS` width (time label must not clip at 8 h) · settings opened during a break · tray click spam (debounce 250 ms) · Windows "reduce animations" on.
+
+## 10. Debug widget demo
+
+Run `dotnet run --project src/StandUp.App -- --demo` in Debug. Use keys 1–4 for Working, Paused, Break, and Paused-break, and 5 for a notice. Use L, D, and S for Light, Dark, and System. Escape exits the demo.
