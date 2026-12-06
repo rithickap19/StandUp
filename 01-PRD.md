@@ -208,7 +208,7 @@ Full schema and validation: `02-ARCHITECTURE.md` §5.
 ## 12. Open questions
 
 1. **Installer size (resolved).** Up to 80 MB is acceptable for v1. Ship the self-contained .NET 10 build as specified in Architecture D3.
-2. Final product name (placeholder "StandUp") and `AppId` GUID.
+2. **Product name and installer identity (resolved).** Use StandUp for v1. The installer script defines the stable `AppId`.
 3. Code-signing certificate source and budget.
 4. Default chime: commission or CC0 asset (record the license in `assets/LICENSES.md`).
 5. Distribution channel for v1.0 (GitHub Releases vs. website).

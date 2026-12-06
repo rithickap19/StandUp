@@ -38,6 +38,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         pause = Add("Pause", engine.TogglePause);
         start = Add("Start break now", engine.StartBreakNow);
         skip = Add("Skip break", engine.SkipBreak);
+        Add("Restart timer", engine.Restart);
         Add("Settings…", windows.OpenSettings);
         menu.Items.Add(new ToolStripSeparator());
         Add("Quit StandUp", ExitThread);
@@ -56,6 +57,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         windows.VisibilityChanged += OnVisibilityChanged;
         engine.SnapshotChanged += OnSnapshotChanged;
         instance.ShowRequested += ShowWidget;
+        instance.InstallerCloseRequested += OnInstallerClose;
     }
 
     internal void ShowNotification(string title, string body, ToolTipIcon type = ToolTipIcon.Info) =>
@@ -67,6 +69,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             disposed = true;
             instance.ShowRequested -= ShowWidget;
+            instance.InstallerCloseRequested -= OnInstallerClose;
             engine.SnapshotChanged -= OnSnapshotChanged;
             windows.VisibilityChanged -= OnVisibilityChanged;
             icon.Visible = false;
@@ -134,6 +137,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
     }
 
     private void ShowWidget(object? sender, EventArgs e) => windows.ShowWidget(activate: true);
+
+    private void OnInstallerClose(object? sender, EventArgs e) => ExitThread();
 
     private void OnVisibilityChanged(object? sender, EventArgs e) =>
         visibility.Text = windows.IsVisible ? "Hide widget" : "Show widget";

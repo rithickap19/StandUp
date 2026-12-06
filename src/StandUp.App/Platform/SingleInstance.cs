@@ -4,16 +4,19 @@ internal sealed class SingleInstance : NativeWindow, IDisposable
 {
     private readonly Mutex mutex;
     private readonly uint showMessage;
+    private readonly uint installerCloseMessage;
     private bool disposed;
 
     private SingleInstance(Mutex mutex, uint showMessage)
     {
         this.mutex = mutex;
         this.showMessage = showMessage;
+        installerCloseMessage = NativeMethods.RegisterWindowMessage(Application.ProductName + ".InstallerClose");
         CreateHandle(new CreateParams { Caption = Application.ProductName + " message window" });
     }
 
     internal event EventHandler? ShowRequested;
+    internal event EventHandler? InstallerCloseRequested;
 
     internal static SingleInstance? TryAcquire()
     {
@@ -48,6 +51,11 @@ internal sealed class SingleInstance : NativeWindow, IDisposable
         if (showMessage != 0 && m.Msg == showMessage)
         {
             ShowRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (installerCloseMessage != 0 && m.Msg == installerCloseMessage)
+        {
+            InstallerCloseRequested?.Invoke(this, EventArgs.Empty);
         }
 
         base.WndProc(ref m);

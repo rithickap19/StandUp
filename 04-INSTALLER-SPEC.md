@@ -74,7 +74,7 @@ Filename: "{app}\StandUp.exe"; Description: "Launch StandUp"; Flags: nowait post
 
 Page title: **"Reminder settings"** · subtitle: **"Choose how often StandUp reminds you. You can change this later in Settings."** Show a hint under the sound field: "Leave blank to use the built-in chime."
 
-Skip rules: skip the page when `IsUpgrade` (existing `%LOCALAPPDATA%\StandUp\settings.json`) or when the install is silent.
+Skip the page when the app already has settings or an unconsumed installer seed, or when the install is silent.
 
 ## 5. What the installer writes (after files are installed, `ssPostInstall`)
 
@@ -252,7 +252,7 @@ Known sketch caveats the agent must resolve: in silent mode the page edits exist
 | Scenario | Expected result |
 |----------|-----------------|
 | Fresh install | Wizard page shown; app files in `%LOCALAPPDATA%\Programs\StandUp`; Start Menu shortcut; seed written; app launched from Finish page |
-| Upgrade (same `AppId`) | Page skipped; settings and sound untouched; running app closed by Restart Manager (`CloseApplications`) and relaunched by Finish page |
+| Upgrade (same `AppId`) | Page skipped and settings and sound preserved. Setup asks the running app to quit through its hidden message window before Inno checks the mutex. Restart Manager handles any remaining file locks. Finish offers to launch the app. |
 | Re-run same version | Treated as upgrade/repair; no data loss |
 | Uninstall | Files, shortcut and `Run` value removed (`uninsdeletevalue`); prompt (default **No**) to delete `%LOCALAPPDATA%\StandUp`; silent uninstall keeps data |
 | Silent install | `StandUp-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /Interval=45 /Break=10 /Sound="C:\a.mp3" /Autostart=0` (FR-46, Could) |

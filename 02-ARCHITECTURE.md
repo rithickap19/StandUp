@@ -268,6 +268,8 @@ Owns `NotifyIcon` (working, break, and paused icons) and the tray menu. `SingleI
 
 Fallbacks: custom file missing/unplayable → default chime + one-time notice; no audio device → silent + log. Balloon click → `ShowWidget(activate:true)`.
 
+MCI aliases belong to the thread that opens them. The audio cleanup timer posts back to the UI thread to close the alias.
+
 While the session is locked or suspended, the alert service defers a break-start alert. It delivers a deferred alert when the user returns if the engine is still on break after applying the away rule. Break-end alerts expire after ten seconds, including time spent waiting for the UI thread.
 
 ## 7. Platform services (`StandUp.App.Platform`)

@@ -91,7 +91,7 @@ Validation uses `SettingsValidator.Validate` — the UI never re-implements rule
 |------|----------|
 | Left-click | Toggle widget (show/hide) |
 | Double-click | Show widget |
-| Menu | **Show widget / Hide widget** · **Pause / Resume** · **Start break now** (Working only) · **Skip break** (Break only) · **Settings…** · separator · **Quit StandUp** |
+| Menu | **Show widget / Hide widget** · **Pause / Resume** · **Start break now** (Working only) · **Skip break** (Break only) · **Restart timer** · **Settings…** · separator · **Quit StandUp** |
 | Icon | Three `.ico` files (16/20/24/32/48 px frames): working (accent blue), break (green), paused (amber). Swapped on `SnapshotChanged` phase/paused changes only. |
 | Tooltip | "StandUp — 42 min until break" · "StandUp — On break, 3 min left" · "StandUp — Paused". Rounded to whole minutes; updated on tray `MouseMove` (throttled 5 s). Max 127 characters. |
 

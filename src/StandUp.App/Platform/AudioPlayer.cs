@@ -9,16 +9,20 @@ internal sealed class AudioPlayer : IDisposable
     private readonly Lock gate = new();
     private readonly TimeProvider clock;
     private readonly Log log;
+    private readonly SynchronizationContext ui;
+    private readonly SendOrPostCallback closeOnUi;
     private readonly ITimer cleanup;
     private bool open;
     private bool disposed;
     private long started;
     private TimeSpan length;
 
-    internal AudioPlayer(TimeProvider clock, Log log)
+    internal AudioPlayer(TimeProvider clock, Log log, SynchronizationContext ui)
     {
         this.clock = clock;
         this.log = log;
+        this.ui = ui;
+        closeOnUi = CleanupOnUi;
         cleanup = clock.CreateTimer(OnCleanup, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -109,6 +113,17 @@ internal sealed class AudioPlayer : IDisposable
     {
         lock (gate)
         {
+            if (!disposed)
+            {
+                ui.Post(closeOnUi, null);
+            }
+        }
+    }
+
+    private void CleanupOnUi(object? state)
+    {
+        lock (gate)
+        {
             if (!open || disposed)
             {
                 return;
@@ -141,7 +156,8 @@ internal sealed class AudioPlayer : IDisposable
         uint result = NativeMethods.MciCommand(command, Span<char>.Empty);
         if (result != 0)
         {
-            log.Warn("Windows audio command failed.", new InvalidOperationException(FormattableString.Invariant($"MCI error {result}.")));
+            log.Warn(FormattableString.Invariant($"Windows audio returned MCI error {result}."),
+                new InvalidOperationException("MCI command failed."));
         }
 
         return result == 0;
