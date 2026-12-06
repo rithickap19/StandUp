@@ -27,5 +27,18 @@
     <InternalsVisibleTo Include="StandUp.App.Tests" />
     <EmbeddedResource Include="Resources/tray-*.ico" LogicalName="%(Filename)%(Extension)" />
     <Content Include="Resources/default-chime.wav" CopyToOutputDirectory="PreserveNewest" TargetPath="default-chime.wav" />
+    <Content Include="../../LICENSE" CopyToPublishDirectory="PreserveNewest" TargetPath="LICENSE.txt" />
   </ItemGroup>
+  <Target Name="IncludeRuntimeNotices" AfterTargets="ComputeFilesToPublish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_StandUpRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <_StandUpDesktopPack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+      <ResolvedFileToPublish Include="%(_StandUpRuntimePack.PackageDirectory)/LICENSE.TXT"
+                             RelativePath="notices/dotnet/LICENSE.TXT" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="%(_StandUpRuntimePack.PackageDirectory)/THIRD-PARTY-NOTICES.TXT"
+                             RelativePath="notices/dotnet/THIRD-PARTY-NOTICES.TXT" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="%(_StandUpDesktopPack.PackageDirectory)/LICENSE"
+                             RelativePath="notices/windowsdesktop/LICENSE" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

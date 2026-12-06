@@ -8,6 +8,8 @@ powershell -NoProfile -File scripts/build.ps1
 
 The build publishes the x64 app, compiles `installer\StandUp.iss`, and writes the installer and SHA-256 file under `dist\`. The version comes from `Directory.Build.props`. Use `-IsccPath` if the compiler is installed in a custom location. The Windows CI build installs the pinned Inno compiler and uploads the same artifacts.
 
+The installer includes StandUp's MIT license and the upstream license and notice files from the resolved .NET runtime packs.
+
 The unsigned installer is for internal testing. To build with a trusted certificate and private key in the current user's Windows certificate store, use the certificate thumbprint, the Windows SDK SignTool path, and your provider's RFC 3161 timestamp URL:
 
 ```powershell

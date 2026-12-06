@@ -19,3 +19,7 @@ Upgrades preserve settings. To remove StandUp, open **Installed apps** in Window
 Use the .NET SDK pinned in [global.json](global.json). Run `dotnet build -c Release -warnaserror` and `dotnet test -c Release`. See the [installer build instructions](installer/README.md) for Inno Setup and Authenticode signing.
 
 The [Windows test plan](07-TEST-PLAN.md) and [performance budgets](05-PERFORMANCE.md) define the production release checks. Unsigned artifacts are for internal testing and may trigger Windows SmartScreen.
+
+## License
+
+StandUp's source code and original assets are available under the [MIT License](LICENSE). The installer includes the separate license and notice files for the bundled .NET runtime.
