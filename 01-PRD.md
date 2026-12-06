@@ -125,7 +125,7 @@ Minimize or close widget → [Tray] ; tray click → [Widget]
 | FR-12 | M | Sound: bundled default chime, or a user file (`.mp3` or `.wav`, ≤ 10 MB, played at most 30 s). Volume 0–100, mute toggle, **Test** button. |
 | FR-13 | M | Missing/corrupt/unsupported audio, or no audio device: fall back to the default chime (or silence) and show a non-blocking notice. Never crash. |
 | FR-14 | M | The overlay covers the entire desktop on every monitor until the break ends or is skipped. Its controls can take focus. Windows system shortcuts and secure screens remain available. |
-| FR-15 | M | Every overlay offers **Skip break** and **Add 2 minutes**. Each extension adds two minutes to this break only and updates all overlays. |
+| FR-15 | M | Every overlay offers **Skip break**, **Add 2 minutes**, and **Mute sound**. Skip stops the playing alert and ends the break. Each extension updates all overlays. Mute stops audio for the current break, including its ending chime, without changing saved sound preferences. |
 
 ### 8.3 Widget and tray
 | ID | Pri | Requirement |

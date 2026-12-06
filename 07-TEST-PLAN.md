@@ -96,6 +96,7 @@ All use `FakeTimeProvider`; `Advance()` drives timers. Defaults interval 60 min,
 | TC-ALR-08 | Bluetooth headset connect/disconnect around a break | NFR-07 |
 | TC-ALR-09 | Focus Assist suppresses the notification. Sound and overlay still work when enabled. | R-3 |
 | TC-ALR-10 | Sound stops by 30 s with a long file | FR-12 |
+| TC-ALR-11 | While a long custom sound is playing, skip the break and verify playback stops. On the next break, mute from one overlay and verify playback stops, all buttons show Sound muted, and the countdown continues without an ending chime. | FR-15 |
 
 ## 5. Installer tests (clean VMs, M7)
 

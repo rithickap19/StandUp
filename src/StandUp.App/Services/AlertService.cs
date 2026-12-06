@@ -18,6 +18,8 @@ internal sealed class AlertService : IDisposable
     private readonly SynchronizationContext ui;
     private bool deferredStart;
     private bool fallbackNoticeShown;
+    private bool playingBreakSound;
+    private bool breakMuted;
     private bool disposed;
 
     internal AlertService(ITimerEngine engine, ISettingsStore store, WindowCoordinator windows,
@@ -35,6 +37,7 @@ internal sealed class AlertService : IDisposable
         this.ui = ui;
         engine.BreakStarted += OnBreakStarted;
         engine.BreakEnded += OnBreakEnded;
+        engine.SnapshotChanged += OnSnapshotChanged;
         power.Returned += OnReturned;
     }
 
@@ -45,10 +48,25 @@ internal sealed class AlertService : IDisposable
         disposed = true;
         engine.BreakStarted -= OnBreakStarted;
         engine.BreakEnded -= OnBreakEnded;
+        engine.SnapshotChanged -= OnSnapshotChanged;
         power.Returned -= OnReturned;
     }
 
     private void OnBreakStarted(object? sender, BreakEventArgs e) => ui.Post(_ => DeliverStart(), null);
+
+    private void OnSnapshotChanged(object? sender, TimerSnapshot snapshot)
+    {
+        if (snapshot.Phase == Phase.Working)
+        {
+            ui.Post(_ =>
+            {
+                if (!disposed)
+                {
+                    StopBreakSound();
+                }
+            }, null);
+        }
+    }
 
     private void OnBreakEnded(object? sender, BreakEventArgs e)
     {
@@ -82,10 +100,11 @@ internal sealed class AlertService : IDisposable
         }
 
         deferredStart = false;
+        breakMuted = false;
         var settings = store.Current;
         if (settings.ShowWidgetOnBreak)
         {
-            windows.ShowBreakOverlay();
+            windows.ShowBreakOverlay(MuteBreakSound);
         }
 
         tray.ShowNotification("Time to stand up",
@@ -95,18 +114,37 @@ internal sealed class AlertService : IDisposable
         {
             if (sound.Source == SoundSource.Custom && sound.CustomFileName is { } fileName)
             {
-                if (!audio.TryPlay(Path.Combine(paths.Sounds, fileName), sound.Volume) &&
-                    audio.TryPlay(DefaultChimePath, sound.Volume) && !fallbackNoticeShown)
+                playingBreakSound = audio.TryPlay(Path.Combine(paths.Sounds, fileName), sound.Volume);
+                if (!playingBreakSound)
                 {
-                    fallbackNoticeShown = true;
-                    windows.ShowNotice("Sound file missing — using default");
-                    tray.ShowNotification("Sound unavailable", "Using the default chime instead.", ToolTipIcon.Warning);
+                    playingBreakSound = audio.TryPlay(DefaultChimePath, sound.Volume);
+                    if (playingBreakSound && !fallbackNoticeShown)
+                    {
+                        fallbackNoticeShown = true;
+                        windows.ShowNotice("Sound file missing — using default");
+                        tray.ShowNotification("Sound unavailable", "Using the default chime instead.", ToolTipIcon.Warning);
+                    }
                 }
             }
             else
             {
-                audio.TryPlay(DefaultChimePath, sound.Volume);
+                playingBreakSound = audio.TryPlay(DefaultChimePath, sound.Volume);
             }
+        }
+    }
+
+    private void MuteBreakSound()
+    {
+        breakMuted = true;
+        StopBreakSound();
+    }
+
+    private void StopBreakSound()
+    {
+        if (playingBreakSound)
+        {
+            playingBreakSound = false;
+            audio.Stop();
         }
     }
 
@@ -122,7 +160,7 @@ internal sealed class AlertService : IDisposable
         var settings = store.Current;
         tray.ShowNotification("Break over",
             FormattableString.Invariant($"Back to it. Next break in {settings.IntervalMinutes} minutes."));
-        if (settings.Sound.Enabled && settings.Sound.Volume > 0)
+        if (!breakMuted && settings.Sound.Enabled && settings.Sound.Volume > 0)
         {
             audio.TryPlay(DefaultChimePath, Math.Max(1, settings.Sound.Volume / 3));
         }

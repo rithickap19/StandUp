@@ -10,17 +10,20 @@ internal sealed class BreakOverlaySession : IDisposable
     private readonly TimeProvider clock;
     private readonly SynchronizationContext ui;
     private readonly Theme theme;
+    private readonly Action mute;
     private readonly System.Windows.Forms.Timer repaint = new();
     private readonly List<BreakOverlayForm> forms = [];
     private TimerSnapshot snapshot;
     private bool disposed;
+    private bool muted;
 
-    internal BreakOverlaySession(ITimerEngine engine, TimeProvider clock, SynchronizationContext ui, Theme theme)
+    internal BreakOverlaySession(ITimerEngine engine, TimeProvider clock, SynchronizationContext ui, Theme theme, Action mute)
     {
         this.engine = engine;
         this.clock = clock;
         this.ui = ui;
         this.theme = theme;
+        this.mute = mute;
         snapshot = engine.Snapshot;
         repaint.Tick += (_, _) => RefreshCountdown();
         Rebuild();
@@ -68,7 +71,11 @@ internal sealed class BreakOverlaySession : IDisposable
         DisposeForms();
         foreach (var screen in Screen.AllScreens)
         {
-            var form = new BreakOverlayForm(screen.Bounds, theme, engine.SkipBreak, engine.AddTwoMinutesToBreak);
+            var form = new BreakOverlayForm(screen.Bounds, theme, engine.SkipBreak, engine.AddTwoMinutesToBreak, MuteSound);
+            if (muted)
+            {
+                form.MarkSoundMuted();
+            }
             forms.Add(form);
         }
 
@@ -82,6 +89,21 @@ internal sealed class BreakOverlaySession : IDisposable
         }
 
         Activate();
+    }
+
+    private void MuteSound()
+    {
+        if (muted)
+        {
+            return;
+        }
+
+        muted = true;
+        mute();
+        foreach (var form in forms)
+        {
+            form.MarkSoundMuted();
+        }
     }
 
     private void RefreshCountdown()

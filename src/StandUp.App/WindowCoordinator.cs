@@ -115,7 +115,7 @@ internal sealed class WindowCoordinator(
         }
     }
 
-    internal void ShowBreakOverlay()
+    internal void ShowBreakOverlay(Action muteSound)
     {
         if (overlay is not null || engine.Snapshot.Phase != Phase.Break)
         {
@@ -125,7 +125,7 @@ internal sealed class WindowCoordinator(
         restoreWidget = IsVisible;
         HideWidget();
         trimmer.Cancel();
-        overlay = new BreakOverlaySession(engine, clock, ui, Theme.Resolve(store.Current.Theme, log));
+        overlay = new BreakOverlaySession(engine, clock, ui, Theme.Resolve(store.Current.Theme, log), muteSound);
     }
 
     internal void ShowNotice(string text) => widget?.ShowNotice(text);

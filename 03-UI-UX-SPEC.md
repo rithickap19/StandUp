@@ -42,7 +42,7 @@ Hover: button background `surfaceHover`. Pressed: `surfacePressed`. Focus: 2 px 
 ### Behavior
 
 - **Minimize** and **close (Alt+F4 / system close)** both hide to tray (no Quit). Quit only in the tray menu.
-- When the full-screen break overlay is enabled, each monitor shows a topmost borderless window covering the display, including the taskbar. Each window shows the same countdown and offers **Skip break** and **Add 2 minutes**. Skip ends the break and Add 2 minutes extends the active break only. Close or Alt+F4 leaves the countdown active. The compact widget returns to its previous visibility after the overlays close. Windows system shortcuts and secure screens remain available.
+- When the full-screen break overlay is enabled, each monitor shows a topmost borderless window covering the display, including the taskbar. Each window shows the same countdown and offers **Skip break**, **Add 2 minutes**, and **Mute sound**. Skip stops the alert sound and ends the break. Add 2 minutes extends the active break only. Mute stops the current alert, suppresses the ending chime, and changes the button to **Sound muted** on every monitor. Close or Alt+F4 leaves the countdown active. The compact widget returns to its previous visibility after the overlays close. Windows system shortcuts and secure screens remain available.
 - Space/Enter activates the focused button. `Esc` in compact view does nothing.
 - The 1 Hz timer runs only while the form is visible and not minimized; it is aligned to the next whole second.
 

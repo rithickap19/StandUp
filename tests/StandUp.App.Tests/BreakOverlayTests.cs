@@ -46,7 +46,8 @@ public sealed class BreakOverlayTests
         engine.SnapshotChanged += (_, snapshot) => windows.Render(snapshot);
         engine.Start();
         engine.StartBreakNow();
-        windows.ShowBreakOverlay();
+        var muteRequests = 0;
+        windows.ShowBreakOverlay(() => muteRequests++);
 
         var overlays = Application.OpenForms.OfType<BreakOverlayForm>().ToArray();
         Assert.Equal(Screen.AllScreens.Length, overlays.Length);
@@ -60,13 +61,22 @@ public sealed class BreakOverlayTests
         Assert.All(overlays, overlay => Assert.Contains(
             overlay.Controls[0].Controls.OfType<Label>(), label => label.Text == "7:00"));
 
+        Options(overlays[0]).Single(button => button.Text == "Mute sound").PerformClick();
+        Assert.Equal(1, muteRequests);
+        Assert.All(overlays, overlay =>
+            Assert.False(Options(overlay).Single(button => button.Text == "Sound muted").Enabled));
+        Assert.Equal(Phase.Break, engine.Snapshot.Phase);
+        Assert.Equal(duration + TimeSpan.FromMinutes(2), engine.Snapshot.Remaining);
+
         Options(overlays[^1]).Single(button => button.Text == "Skip break").PerformClick();
         Assert.Equal(Phase.Working, engine.Snapshot.Phase);
         Assert.All(overlays, overlay => Assert.True(overlay.IsDisposed));
 
         engine.StartBreakNow();
-        windows.ShowBreakOverlay();
+        windows.ShowBreakOverlay(() => muteRequests++);
         overlays = Application.OpenForms.OfType<BreakOverlayForm>().ToArray();
+        Assert.All(overlays, overlay =>
+            Assert.True(Options(overlay).Single(button => button.Text == "Mute sound").Enabled));
         clock.Advance(duration);
         Assert.Equal(Phase.Working, engine.Snapshot.Phase);
         Assert.All(overlays, overlay => Assert.True(overlay.IsDisposed));

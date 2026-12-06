@@ -3,11 +3,12 @@ namespace StandUp.App.Ui;
 internal sealed class BreakOverlayForm : Form
 {
     private readonly Label countdown;
+    private readonly Button muteButton;
     private readonly Font headingFont = new("Segoe UI", 32, FontStyle.Bold);
     private readonly Font timeFont = new("Segoe UI", 88, FontStyle.Bold);
     private readonly Font controlFont = new("Segoe UI", 14);
 
-    internal BreakOverlayForm(Rectangle monitor, Theme theme, Action skip, Action extend)
+    internal BreakOverlayForm(Rectangle monitor, Theme theme, Action skip, Action extend, Action mute)
     {
         Text = Application.ProductName + " — Break";
         AccessibleName = Application.ProductName + " break";
@@ -35,9 +36,11 @@ internal sealed class BreakOverlayForm : Form
         var actions = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.None, WrapContents = false };
         var skipButton = CreateButton("Skip break", theme);
         var extendButton = CreateButton("Add 2 minutes", theme);
+        muteButton = CreateButton("Mute sound", theme);
         skipButton.Click += (_, _) => skip();
         extendButton.Click += (_, _) => extend();
-        actions.Controls.AddRange([skipButton, extendButton]);
+        muteButton.Click += (_, _) => mute();
+        actions.Controls.AddRange([skipButton, extendButton, muteButton]);
 
         var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -58,6 +61,13 @@ internal sealed class BreakOverlayForm : Form
         {
             countdown.Text = new(display);
         }
+    }
+
+    internal void MarkSoundMuted()
+    {
+        muteButton.Text = "Sound muted";
+        muteButton.AccessibleName = muteButton.Text;
+        muteButton.Enabled = false;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
