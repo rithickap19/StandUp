@@ -11,6 +11,7 @@ public sealed class TimerEngine : ITimerEngine
     private Phase phase;
     private DateTimeOffset? deadline;
     private TimeSpan pausedRemaining;
+    private TimeSpan phaseLength;
     private bool started;
     private bool paused;
     private bool disposed;
@@ -23,6 +24,7 @@ public sealed class TimerEngine : ITimerEngine
         ValidateTiming(timing);
         this.time = time;
         this.timing = timing;
+        phaseLength = timing.Interval;
         timer = time.CreateTimer(OnDeadline, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -113,16 +115,34 @@ public sealed class TimerEngine : ITimerEngine
             if (paused)
             {
                 phase = Phase.Working;
+                phaseLength = timing.Interval;
                 pausedRemaining = timing.Interval;
                 snapshot = Capture(now);
             }
             else
             {
+                phaseLength = timing.Interval;
                 snapshot = started ? BeginPhase(Phase.Working, now) : Capture(now);
             }
         }
 
         SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    /// <inheritdoc />
+    public void UpdateBreakLength(TimeSpan duration)
+    {
+        lock (gate)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            var next = timing with { Break = duration };
+            ValidateTiming(next);
+            timing = next;
+        }
     }
 
     /// <inheritdoc />
@@ -146,8 +166,6 @@ public sealed class TimerEngine : ITimerEngine
 
         timer.Dispose();
     }
-
-    private TimeSpan PhaseLength => phase == Phase.Working ? timing.Interval : timing.Break;
 
     private void BeginWorkCycle(bool onlyIfStopped)
     {
@@ -257,8 +275,9 @@ public sealed class TimerEngine : ITimerEngine
     {
         phase = next;
         paused = false;
-        deadline = now + PhaseLength;
-        Arm(PhaseLength);
+        phaseLength = next == Phase.Working ? timing.Interval : timing.Break;
+        deadline = now + phaseLength;
+        Arm(phaseLength);
         return Capture(now);
     }
 
@@ -274,11 +293,11 @@ public sealed class TimerEngine : ITimerEngine
 
         return deadline is { } due
             ? TimeSpan.FromTicks(Math.Max(0, (due - now).Ticks))
-            : PhaseLength;
+            : phaseLength;
     }
 
     private TimerSnapshot Capture(DateTimeOffset now) =>
-        new(phase, paused, deadline, RemainingAt(now), PhaseLength, completedBreaks);
+        new(phase, paused, deadline, RemainingAt(now), phaseLength, completedBreaks);
 
     private void Publish(TimerSnapshot snapshot, TimeSpan? lateness)
     {

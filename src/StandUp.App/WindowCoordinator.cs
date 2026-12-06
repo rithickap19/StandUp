@@ -1,4 +1,5 @@
 using StandUp.App.Platform;
+using StandUp.App.Services;
 using StandUp.App.Ui;
 using StandUp.Core.Engine;
 using StandUp.Core.Settings;
@@ -6,7 +7,7 @@ using StandUp.Core.Settings;
 namespace StandUp.App;
 
 internal sealed class WindowCoordinator(
-    ITimerEngine engine, ISettingsStore store, TimeProvider clock, Log log) : IDisposable
+    ITimerEngine engine, ISettingsStore store, SettingsEditor editor, TimeProvider clock, Log log) : IDisposable
 {
     private readonly MemoryTrimmer trimmer = new(clock);
     private WidgetForm? widget;
@@ -15,7 +16,6 @@ internal sealed class WindowCoordinator(
 
     internal bool IsVisible => widget?.Visible == true;
 
-    internal event EventHandler? SettingsRequested;
     internal event EventHandler? VisibilityChanged;
 
     internal void ShowWidget(bool activate)
@@ -65,6 +65,7 @@ internal sealed class WindowCoordinator(
         }
         else
         {
+            widget.CloseSettings(store.Current);
             widget.Hide();
         }
 
@@ -96,7 +97,28 @@ internal sealed class WindowCoordinator(
     internal void OpenSettings()
     {
         ShowWidget(activate: true);
-        SettingsRequested?.Invoke(this, EventArgs.Empty);
+        if (widget is not { IsEditingSettings: false } form)
+        {
+            return;
+        }
+
+        var panel = new SettingsPanel(editor);
+        panel.ThemePreview += form.ApplyTheme;
+        panel.CloseRequested += (_, _) => ClosePanel(form);
+        panel.IntervalChanged += (_, _) =>
+        {
+            ClosePanel(form);
+            form.ShowNotice("Timer restarted", TimeSpan.FromSeconds(3));
+        };
+        form.ShowSettings(panel);
+        form.Location = FitWidget(form.Size, form.Location);
+    }
+
+    private void ClosePanel(WidgetForm form)
+    {
+        var preferences = store.Current;
+        form.CloseSettings(preferences);
+        form.TopMost = breakPopup || preferences.AlwaysOnTop;
     }
 
     public void Dispose()

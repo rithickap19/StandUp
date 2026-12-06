@@ -23,6 +23,7 @@ All use `FakeTimeProvider`; `Advance()` drives timers. Defaults interval 60 min,
 | TC-ENG-07 | `Restart` in any state (incl. paused) | Working, unpaused, full interval | FR-05 |
 | TC-ENG-08 | `ApplyTiming(45/10)` mid-cycle | Working restarted with 45 min; next break lasts 10 min | FR-31 |
 | TC-ENG-09 | `ApplyTiming` while paused | Stays paused, `Remaining = new interval` | FR-31 |
+| TC-ENG-09a | Update only the break length during a paused break | Current countdown and phase length stay fixed. The next break uses the new length. | FR-31 |
 | TC-ENG-10 | Timer callback fires early (clock behind deadline) | Re-arms for remainder; no transition | `02` §4.3 |
 | TC-ENG-11 | Clock jumps +2 h past Working deadline (resume), then `NotifySystemResumed` | `BreakStarted` once with `Lateness ≈ 2 h − 60 min` | FR-04 |
 | TC-ENG-12 | `NotifyAway(≥ Break)` while Working, both before and after the deadline | Fresh Working interval, **no** `BreakStarted` | FR-06 |

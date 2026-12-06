@@ -41,6 +41,9 @@ public interface ITimerEngine : IDisposable
     /// <summary>Applies the new schedule and restarts the work cycle, preserving pause.</summary>
     void ApplyTiming(EngineTiming timing);
 
+    /// <summary>Changes the duration of future breaks without changing the active countdown.</summary>
+    void UpdateBreakLength(TimeSpan duration);
+
     /// <summary>Applies the away rule after a lock or sleep period.</summary>
     void NotifyAway(TimeSpan awayFor);
 

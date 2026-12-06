@@ -131,6 +131,25 @@ public sealed class TimerEngineTests
     }
 
     [Fact]
+    public void NewBreakLengthLeavesTheActiveBreakUntouched()
+    {
+        using var engine = Start();
+        engine.StartBreakNow();
+        engine.Pause();
+        var activeBreak = engine.Snapshot;
+        var nextLength = TimeSpan.FromMinutes(10);
+
+        engine.UpdateBreakLength(nextLength);
+
+        Assert.Equal(activeBreak, engine.Snapshot);
+        engine.Resume();
+        clock.Advance(BreakLength);
+        Assert.Equal(Phase.Working, engine.Snapshot.Phase);
+        clock.Advance(Interval);
+        Assert.Equal(nextLength, engine.Snapshot.Remaining);
+    }
+
+    [Fact]
     public void EarlyCallbackRearmsForTheUtcDeadline()
     {
         using var engine = Start();

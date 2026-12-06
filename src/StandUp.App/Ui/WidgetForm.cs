@@ -30,6 +30,7 @@ internal sealed class WidgetForm : Form
     private string? notice;
     private DateTimeOffset noticeUntil;
     private int progressWidth;
+    private SettingsPanel? settingsPanel;
 
     internal WidgetForm(TimerSnapshot snapshot, AppSettings preferences, TimeProvider clock, Log log)
     {
@@ -81,6 +82,45 @@ internal sealed class WidgetForm : Form
 
     protected override bool ShowWithoutActivation => true;
 
+    internal bool IsEditingSettings => settingsPanel is not null;
+
+    internal void ShowSettings(SettingsPanel panel)
+    {
+        settingsPanel = panel;
+        repaint.Stop();
+        foreach (Control control in Controls)
+        {
+            control.Hide();
+        }
+
+        panel.Dock = DockStyle.Fill;
+        panel.ApplyTheme(theme);
+        Controls.Add(panel);
+        AcceptButton = panel.SaveButton;
+        CancelButton = panel.CancelButton;
+        LayoutCompactView();
+        panel.SelectNextControl(null, forward: true, tabStopOnly: true, nested: true, wrap: true);
+    }
+
+    internal void CloseSettings(AppSettings preferences)
+    {
+        if (settingsPanel is not { } panel)
+        {
+            return;
+        }
+
+        settingsPanel = null;
+        AcceptButton = null;
+        CancelButton = null;
+        Controls.Remove(panel);
+        panel.Dispose();
+        timeLabel.Show();
+        phaseLabel.Show();
+        ApplyTheme(preferences.Theme);
+        LayoutCompactView();
+        UpdateRepaint();
+    }
+
     internal void Render(TimerSnapshot next)
     {
         snapshot = next;
@@ -109,6 +149,7 @@ internal sealed class WidgetForm : Form
         timeLabel.ForeColor = theme.Text;
         phaseLabel.ForeColor = theme.Muted;
         border.Color = theme.Border;
+        settingsPanel?.ApplyTheme(theme);
         foreach (var button in new[] { pause, skip, settings, minimize })
         {
             button.BackColor = theme.Surface;
@@ -182,7 +223,10 @@ internal sealed class WidgetForm : Form
     {
         base.OnPaint(e);
         e.Graphics.DrawRectangle(border, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-        e.Graphics.FillRectangle(accent, 0, ClientSize.Height - ScaleLogical(2), progressWidth, ScaleLogical(2));
+        if (settingsPanel is null)
+        {
+            e.Graphics.FillRectangle(accent, 0, ClientSize.Height - ScaleLogical(2), progressWidth, ScaleLogical(2));
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -207,6 +251,13 @@ internal sealed class WidgetForm : Form
 
     private void LayoutCompactView()
     {
+        if (settingsPanel is not null)
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            ClientSize = new(Math.Min(ScaleLogical(320), area.Width), Math.Min(ScaleLogical(480), area.Height));
+            return;
+        }
+
         ClientSize = new(ScaleLogical(260), ScaleLogical(64));
         int buttonLeft = 220;
         foreach (var button in new[] { minimize, settings, skip, pause })
@@ -228,7 +279,7 @@ internal sealed class WidgetForm : Form
 
     private void UpdateRepaint()
     {
-        if (!Disposing && Visible && WindowState != FormWindowState.Minimized)
+        if (!Disposing && Visible && WindowState != FormWindowState.Minimized && settingsPanel is null)
         {
             RefreshDisplay();
             repaint.Start();

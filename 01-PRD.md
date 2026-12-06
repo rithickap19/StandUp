@@ -139,7 +139,7 @@ Minimize or close widget → [Tray] ; tray click → [Widget]
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-30 | M | Settings panel opens **inside the widget window** (the window grows; no second window). Fields per §10. |
-| FR-31 | M | Inline validation. Save writes atomically. Changing the interval **restarts the current work cycle**; other settings apply immediately or at the next break. |
+| FR-31 | M | Inline validation. Save writes atomically. Changing the interval **restarts the current work cycle**. Changing only the break length preserves the active countdown and applies to the next break. Other settings apply immediately or at the next break. |
 | FR-32 | M | Settings persist across restarts and upgrades. |
 | FR-33 | S | "Low-memory mode" toggle (dispose UI when hidden). Default on. |
 

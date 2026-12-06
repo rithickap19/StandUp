@@ -30,11 +30,12 @@ internal static class Program
         var settings = store.Current;
         using var engine = new TimerEngine(clock, new EngineTiming(
             TimeSpan.FromMinutes(settings.IntervalMinutes), TimeSpan.FromMinutes(settings.BreakMinutes)));
-        using var windows = new WindowCoordinator(engine, store, clock, log);
+        using var audio = new AudioPlayer(clock, log);
+        var editor = new SettingsEditor(store, engine, paths, new Autostart(log), audio, log);
+        using var windows = new WindowCoordinator(engine, store, editor, clock, log);
         using var ui = new WindowsFormsSynchronizationContext();
         using var context = new TrayApplicationContext(instance, windows, engine, ui, clock);
         using var power = new PowerSessionEvents(engine, clock);
-        using var audio = new AudioPlayer(clock, log);
         using var alerts = new AlertService(engine, store, windows, context, power, audio, paths, clock, ui);
         engine.Start();
 

@@ -123,6 +123,7 @@ public interface ITimerEngine : IDisposable
     void StartBreakNow();                   // Working -> Break
     void Restart();                         // -> Working (full interval)
     void ApplyTiming(EngineTiming timing);  // restarts the current work cycle (FR-31)
+    void UpdateBreakLength(TimeSpan duration);  // changes future breaks only (FR-31)
     void NotifyAway(TimeSpan awayFor);      // lock/sleep ended after awayFor (FR-06)
     void NotifySystemResumed();             // re-evaluate against the wall clock now
 }
@@ -145,6 +146,7 @@ States: `Working`, `WorkingPaused`, `Break`, `BreakPaused`.
 | Break | `Pause` / BreakPaused `Resume` | as above | snapshot |
 | any | `Restart` | Working (`now + Interval`), unpaused | snapshot |
 | any | `ApplyTiming` | Working restarted with new interval (paused stays paused with `Remaining = Interval`) | snapshot |
+| any | `UpdateBreakLength` | Same phase and countdown | Next break uses the new length |
 
 ### 4.3 Scheduling rules
 
