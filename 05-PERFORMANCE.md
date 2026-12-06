@@ -89,7 +89,7 @@ A `#if DEBUG` flag `--memlog` appends `timestamp, privateWS, gcHeap, handles, gd
 
 Reference: Windows 11 22H2+ x64 VM, 4 vCPU, 8 GB RAM, 100% scaling, no other user apps running, Defender on. Also spot-check on a Windows 10 22H2 VM. Report in the PR: OS build, .NET runtime version, B1/B2/B3 numbers (median of 3 runs), and the delta against `main`.
 
-On December 6, 2026, an installed-build diagnostic on a 16-logical-processor Windows 11 PC measured 6.1 MiB private working set and 853 process handles in tray-only state after a five-minute warmup and a one-minute CPU sample. Fresh-process probes started around 296–310 handles. Delaying tray-menu creation saved about five handles in paired probes, so that change was dropped. B9 still needs investigation and verification on the reference VM.
+On December 6, 2026, the published Release build measured 6.1 MiB private working set and 853 process handles in tray-only state on a 16-logical-processor Windows 11 PC after a five-minute warmup and a one-minute CPU sample. Fresh-process probes started around 296–310 handles. Delaying tray-menu creation saved about five handles in paired probes, so that change was dropped. B9 still needs investigation and verification on the reference VM.
 
 ## 7. CI gate
 
