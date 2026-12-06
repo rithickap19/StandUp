@@ -62,28 +62,16 @@ Experiments (only adopt if measured gain ≥ 5% and no regressions; verify they 
 - `dotnet-gcdump collect` + PerfView for heap composition when B2 is missed.
 - **Windows Performance Recorder / ETW** for wake-ups and CPU in the tray-only state.
 
-### 4.2 Scripted (`scripts/measure-memory.ps1`) — verify on real Windows, adapt as needed
+### 4.2 Scripted
+
+From the repository root, measure the published build after a five-minute warmup and sample CPU for one minute:
 
 ```powershell
-param(
-  [string]$ExePath = ".\publish\StandUp.exe",
-  [int]$WarmupSeconds = 60,
-  [int]$BudgetMB = 40,
-  [switch]$StartHidden          # launches with --autostart (tray-only if "start minimized" is on)
-)
-$args = @(); if ($StartHidden) { $args += "--autostart" }
-$p = Start-Process -FilePath $ExePath -ArgumentList $args -PassThru
-Start-Sleep -Seconds $WarmupSeconds
-# Process V2 counters name instances "<name>:<pid>"
-$sample = (Get-Counter '\Process V2(*)\Working Set - Private').CounterSamples |
-          Where-Object { $_.InstanceName -match ":$($p.Id)$" }
-$mb = [math]::Round(($sample | Measure-Object CookedValue -Sum).Sum / 1MB, 1)
-Write-Host "Private working set: $mb MB (budget $BudgetMB MB)"
-Stop-Process -Id $p.Id -Force
-if ($mb -gt $BudgetMB) { exit 1 }
+powershell -NoProfile -File scripts/measure-memory.ps1 -StartHidden -BudgetMB 20 -HandleBudget 250
+powershell -NoProfile -File scripts/measure-memory.ps1 -BudgetMB 40
 ```
 
-Variants to script: visible (B2), settings open (needs UI automation or a hidden `--open-settings` debug flag compiled only in Debug), tray-only (`-StartHidden` with `startMinimizedOnLogin = true`, or hide via tray menu then wait 10 s).
+Close any existing StandUp instance before launching a new sample. To measure an existing instance, pass `-ProcessId` and put it into the desired state before starting. Use `-BudgetMB 50` for a settings-open measurement and `-OutputPath` to save the JSON result. The script reports process private working set, average CPU as a percentage of total processor capacity, and process handles. Pass a handle budget only for the tray-only B9 measurement.
 
 ### 4.3 Debug-only memory log
 A `#if DEBUG` flag `--memlog` appends `timestamp, privateWS, gcHeap, handles, gdiObjects` once per minute to `logs\mem.csv` for soak tests. Never compiled into Release.
@@ -100,6 +88,8 @@ A `#if DEBUG` flag `--memlog` appends `timestamp, privateWS, gcHeap, handles, gd
 ## 6. Reference machine and reporting
 
 Reference: Windows 11 22H2+ x64 VM, 4 vCPU, 8 GB RAM, 100% scaling, no other user apps running, Defender on. Also spot-check on a Windows 10 22H2 VM. Report in the PR: OS build, .NET runtime version, B1/B2/B3 numbers (median of 3 runs), and the delta against `main`.
+
+On December 6, 2026, an installed-build diagnostic on a 16-logical-processor Windows 11 PC measured 6.1 MiB private working set and 853 process handles in tray-only state after a five-minute warmup and a one-minute CPU sample. Fresh-process probes started around 296–310 handles. Delaying tray-menu creation saved about five handles in paired probes, so that change was dropped. B9 still needs investigation and verification on the reference VM.
 
 ## 7. CI gate
 
