@@ -79,6 +79,37 @@ public sealed class TimerEngine : ITimerEngine
     }
 
     /// <inheritdoc />
+    public void AddTwoMinutesToBreak()
+    {
+        var extension = TimeSpan.FromMinutes(2);
+        TimerSnapshot snapshot;
+        lock (gate)
+        {
+            if (disposed || !started || phase != Phase.Break)
+            {
+                return;
+            }
+
+            var now = time.GetUtcNow();
+            var remaining = RemainingAt(now) + extension;
+            phaseLength += extension;
+            if (paused)
+            {
+                pausedRemaining = remaining;
+            }
+            else
+            {
+                deadline = now + remaining;
+                Arm(remaining);
+            }
+
+            snapshot = Capture(now);
+        }
+
+        SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    /// <inheritdoc />
     public void StartBreakNow()
     {
         TimerSnapshot snapshot;

@@ -120,6 +120,7 @@ public interface ITimerEngine : IDisposable
     void Resume();
     void TogglePause();
     void SkipBreak();                       // Break -> Working (full interval)
+    void AddTwoMinutesToBreak();            // Extends this break only (FR-15)
     void StartBreakNow();                   // Working -> Break
     void Restart();                         // -> Working (full interval)
     void ApplyTiming(EngineTiming timing);  // restarts the current work cycle (FR-31)
@@ -143,6 +144,7 @@ States: `Working`, `WorkingPaused`, `Break`, `BreakPaused`.
 | WorkingPaused | `Resume` | Working (`now + Remaining`) | snapshot |
 | Break | deadline reached | Working (`now + Interval`) | raise `BreakEnded`, `CompletedBreaks++` |
 | Break | `SkipBreak` | Working (`now + Interval`) | snapshot (no `BreakEnded` alert) |
+| Break or BreakPaused | `AddTwoMinutesToBreak` | Same phase and pause state, with two additional minutes | Update snapshot and re-arm only if running |
 | Break | `Pause` / BreakPaused `Resume` | as above | snapshot |
 | any | `Restart` | Working (`now + Interval`), unpaused | snapshot |
 | any | `ApplyTiming` | Working restarted with new interval (paused stays paused with `Remaining = Interval`) | snapshot |
@@ -263,10 +265,12 @@ Owns `NotifyIcon` (working, break, and paused icons) and the tray menu. `SingleI
 
 | Event | Sound | Notification | Widget |
 |-------|-------|--------------|--------|
-| `BreakStarted` | custom/default sound if enabled | Balloon: "Time to stand up" / "Take a {n}-minute break. Stretch, walk, rest your eyes." | If `ShowWidgetOnBreak`: `ShowWidget(activate:false)` |
+| `BreakStarted` | custom/default sound if enabled | Balloon: "Time to stand up" / "Take a {n}-minute break. Stretch, walk, rest your eyes." | If `ShowWidgetOnBreak`: show one full-screen overlay per monitor |
 | `BreakEnded` (lateness ≤ 10 s) | soft end sound if enabled | Balloon: "Break over" / "Back to it. Next break in {m} minutes." | none |
 
-Fallbacks: custom file missing/unplayable → default chime + one-time notice; no audio device → silent + log. Balloon click → `ShowWidget(activate:true)`.
+Fallbacks: custom file missing/unplayable → default chime + one-time notice; no audio device → silent + log. Clicking a balloon focuses the active break overlay or shows the widget.
+
+One overlay session owns the monitor windows and a shared 1 Hz repaint timer. It renders snapshots from the Core engine and forwards Skip and Add 2 minutes to that engine. The compact widget is hidden during an overlay and restored afterward if previously visible. Ending or skipping the break disposes the entire overlay session.
 
 MCI aliases belong to the thread that opens them. The audio cleanup timer posts back to the UI thread to close the alias.
 

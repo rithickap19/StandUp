@@ -85,7 +85,7 @@ internal sealed class AlertService : IDisposable
         var settings = store.Current;
         if (settings.ShowWidgetOnBreak)
         {
-            windows.ShowBreakPopup();
+            windows.ShowBreakOverlay();
         }
 
         tray.ShowNotification("Time to stand up",

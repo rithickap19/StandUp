@@ -32,6 +32,9 @@ public interface ITimerEngine : IDisposable
     /// <summary>Ends the current break and starts a full work interval.</summary>
     void SkipBreak();
 
+    /// <summary>Adds two minutes to the current break.</summary>
+    void AddTwoMinutesToBreak();
+
     /// <summary>Starts a break during the work phase.</summary>
     void StartBreakNow();
 

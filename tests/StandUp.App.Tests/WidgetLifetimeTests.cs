@@ -6,6 +6,7 @@ using Xunit;
 
 namespace StandUp.App.Tests;
 
+[Collection("Windows forms")]
 public sealed class WidgetLifetimeTests
 {
     [Fact]

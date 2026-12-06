@@ -22,7 +22,7 @@ internal sealed class SettingsPanel : UserControl
     private readonly CheckBox autostart = Check("Start with Windows");
     private readonly CheckBox minimized = Check("Start minimized on login");
     private readonly CheckBox topmost = Check("Keep widget on top");
-    private readonly CheckBox showOnBreak = Check("Show widget when a break starts");
+    private readonly CheckBox showOnBreak = Check("Show full-screen break overlay");
     private readonly CheckBox lowMemory = Check("Low-memory mode (free UI in tray)");
     private readonly ComboBox theme = new() { AccessibleName = "Theme", DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
     private readonly Button test = ButtonWithText("Test");

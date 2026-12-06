@@ -131,6 +131,26 @@ public sealed class TimerEngineTests
     }
 
     [Fact]
+    public void ExtendingABreakAddsTwoMinutesWithoutAffectingTheNextBreak()
+    {
+        using var engine = Start();
+        engine.AddTwoMinutesToBreak();
+        Assert.Equal(Interval, engine.Snapshot.Remaining);
+        engine.StartBreakNow();
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        engine.AddTwoMinutesToBreak();
+        Assert.Equal(TimeSpan.FromMinutes(6), engine.Snapshot.Remaining);
+        Assert.Equal(TimeSpan.FromMinutes(7), engine.Snapshot.PhaseLength);
+        clock.Advance(TimeSpan.FromMinutes(4));
+        Assert.Equal(Phase.Break, engine.Snapshot.Phase);
+        engine.SkipBreak();
+        Assert.Equal(Interval, engine.Snapshot.Remaining);
+        engine.StartBreakNow();
+        Assert.Equal(BreakLength, engine.Snapshot.Remaining);
+    }
+
+    [Fact]
     public void NewBreakLengthLeavesTheActiveBreakUntouched()
     {
         using var engine = Start();

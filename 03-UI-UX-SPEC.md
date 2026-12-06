@@ -42,7 +42,7 @@ Hover: button background `surfaceHover`. Pressed: `surfacePressed`. Focus: 2 px 
 ### Behavior
 
 - **Minimize** and **close (Alt+F4 / system close)** both hide to tray (no Quit). Quit only in the tray menu.
-- Break start with `ShowWidgetOnBreak`: widget appears **without activation** (must not steal focus or typed keystrokes), `TopMost` for the break duration even if `AlwaysOnTop` is off, then restores its normal z-order when the break ends. It stays visible afterwards (user minimizes it).
+- When the full-screen break overlay is enabled, each monitor shows a topmost borderless window covering the display, including the taskbar. Each window shows the same countdown and offers **Skip break** and **Add 2 minutes**. Skip ends the break and Add 2 minutes extends the active break only. Close or Alt+F4 leaves the countdown active. The compact widget returns to its previous visibility after the overlays close. Windows system shortcuts and secure screens remain available.
 - Space/Enter activates the focused button. `Esc` in compact view does nothing.
 - The 1 Hz timer runs only while the form is visible and not minimized; it is aligned to the next whole second.
 
@@ -65,7 +65,7 @@ The window grows to **320 px wide, up to 480 px tall** (scroll inside if the scr
 │ [✓] Start with Windows                 │
 │ [✓] Start minimized on login           │
 │ [✓] Keep widget on top                 │
-│ [✓] Show widget when a break starts    │
+│ [✓] Show full-screen break overlay    │
 │ [✓] Low-memory mode (free UI in tray)  │
 │ Theme                  [ System   ▾ ]  │
 │                                        │
@@ -103,7 +103,7 @@ Validation uses `SettingsValidator.Validate` — the UI never re-implements rule
 | Break ends | Break over | Back to it. Next break in {m} minutes. |
 | Audio problem (once per session) | Sound unavailable | Using the default chime instead. |
 
-Timeout ≈ 8 s. Clicking a balloon shows the widget. Note in docs: Focus Assist may hide toasts; sound and the widget pop-up still happen.
+Timeout ≈ 8 s. Clicking a balloon focuses the break overlay if active or shows the widget. Focus Assist may hide the notification while the sound and overlay still work.
 
 ## 5. Visual tokens
 

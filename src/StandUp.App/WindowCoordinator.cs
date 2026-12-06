@@ -7,12 +7,14 @@ using StandUp.Core.Settings;
 namespace StandUp.App;
 
 internal sealed class WindowCoordinator(
-    ITimerEngine engine, ISettingsStore store, SettingsEditor editor, TimeProvider clock, Log log) : IDisposable
+    ITimerEngine engine, ISettingsStore store, SettingsEditor editor, TimeProvider clock, Log log,
+    SynchronizationContext ui) : IDisposable
 {
     private readonly MemoryTrimmer trimmer = new(clock);
     private WidgetForm? widget;
     private Point? lastPosition;
-    private bool breakPopup;
+    private BreakOverlaySession? overlay;
+    private bool restoreWidget;
 
     internal bool IsVisible => widget?.Visible == true;
 
@@ -20,6 +22,16 @@ internal sealed class WindowCoordinator(
 
     internal void ShowWidget(bool activate)
     {
+        if (overlay is not null)
+        {
+            if (activate)
+            {
+                overlay.Activate();
+            }
+
+            return;
+        }
+
         trimmer.Cancel();
         if (widget is null)
         {
@@ -35,7 +47,7 @@ internal sealed class WindowCoordinator(
         }
 
         widget.WindowState = FormWindowState.Normal;
-        widget.TopMost = breakPopup || store.Current.AlwaysOnTop;
+        widget.TopMost = store.Current.AlwaysOnTop;
         widget.Render(engine.Snapshot);
         if (!widget.Visible)
         {
@@ -74,22 +86,46 @@ internal sealed class WindowCoordinator(
 
     internal void Render(TimerSnapshot snapshot)
     {
-        if (snapshot.Phase == Phase.Working)
+        if (overlay is not null)
         {
-            breakPopup = false;
+            if (snapshot.Phase == Phase.Break)
+            {
+                overlay.Render(snapshot);
+                return;
+            }
+
+            overlay.Dispose();
+            overlay = null;
+            if (restoreWidget)
+            {
+                ShowWidget(activate: false);
+            }
+            else if (store.Current.LowMemoryMode)
+            {
+                trimmer.TrimSoon();
+            }
+
+            restoreWidget = false;
         }
 
         if (widget is not null)
         {
-            widget.TopMost = breakPopup || store.Current.AlwaysOnTop;
+            widget.TopMost = store.Current.AlwaysOnTop;
             widget.Render(snapshot);
         }
     }
 
-    internal void ShowBreakPopup()
+    internal void ShowBreakOverlay()
     {
-        breakPopup = true;
-        ShowWidget(activate: false);
+        if (overlay is not null || engine.Snapshot.Phase != Phase.Break)
+        {
+            return;
+        }
+
+        restoreWidget = IsVisible;
+        HideWidget();
+        trimmer.Cancel();
+        overlay = new BreakOverlaySession(engine, clock, ui, Theme.Resolve(store.Current.Theme, log));
     }
 
     internal void ShowNotice(string text) => widget?.ShowNotice(text);
@@ -97,7 +133,7 @@ internal sealed class WindowCoordinator(
     internal void OpenSettings()
     {
         ShowWidget(activate: true);
-        if (widget is not { IsEditingSettings: false } form)
+        if (overlay is not null || widget is not { IsEditingSettings: false } form)
         {
             return;
         }
@@ -118,11 +154,13 @@ internal sealed class WindowCoordinator(
     {
         var preferences = store.Current;
         form.CloseSettings(preferences);
-        form.TopMost = breakPopup || preferences.AlwaysOnTop;
+        form.TopMost = preferences.AlwaysOnTop;
     }
 
     public void Dispose()
     {
+        overlay?.Dispose();
+        overlay = null;
         SavePosition();
         DisposeWidget();
         trimmer.Dispose();

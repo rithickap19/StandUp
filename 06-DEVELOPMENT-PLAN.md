@@ -95,10 +95,10 @@ Tasks
 - [ ] **Decision gate:** verify `.mp3` and `.wav` playback + volume on Win 10 and Win 11. If unreliable → adopt NAudio fallback (`02` D7) with lazy loading and re-measure memory
 - [ ] `AlertService` behavior table (`02` §6.4) incl. freshness rule (`BreakEnded` lateness ≤ 10 s)
 - [ ] Balloon notifications with copy from `03` §4; balloon click shows widget
-- [ ] Non-activating break pop-up (`ShowWidget(false)`, temporary TopMost) — **no focus steal** (FR-14)
+- [ ] Full-screen break overlay on every monitor, with a shared countdown, Skip break, and Add 2 minutes (FR-14, FR-15)
 - [ ] One-time notice for audio fallback; bundled default chime asset + license record
 
-**Acceptance:** FR-10…FR-14, US-03 met; TC-ALR-01…TC-ALR-10 pass, including typing into another app during a break pop-up.
+**Acceptance:** FR-10…FR-15, US-03 met. Verify the overlays across displays and test Skip, Add 2 minutes, and automatic dismissal.
 
 ## M6 — Settings panel  *(Track B; depends on M2, M3)*
 

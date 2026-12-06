@@ -10,7 +10,7 @@ Priorities use MoSCoW: **M** Must (blocks v1.0), **S** Should (target v1.0, may 
 
 ## 1. Problem statement
 
-People who work at a computer sit for hours without noticing. Existing break reminders are either heavy (web-tech apps using 150 MB+ to show a clock), intrusive (full-screen lockouts), or fiddly to set up. Users want a **small, quiet, reliable** reminder that costs almost nothing in memory and can be configured in under a minute.
+People who work at a computer sit for hours without noticing. StandUp gives them a reliable reminder that uses little memory, with a full-screen countdown during breaks and a compact widget during work.
 
 **For whom:** desk-bound knowledge workers (developers, designers, analysts, students) on Windows.
 **Why now:** remote and hybrid work keeps people seated longer, and a utility that runs all day must not become a resource problem itself.
@@ -30,7 +30,7 @@ People who work at a computer sit for hours without noticing. Existing break rem
 4. Smallest practical memory/CPU footprint for a managed (.NET) desktop app (NFR-01/02, `05-PERFORMANCE.md`).
 5. Built as a **native Windows application in C#** (.NET, Windows Forms).
 
-**Non-goals (v1):** cloud sync, accounts, telemetry, statistics dashboards, exercise suggestions, multiple schedules, macOS/Linux/mobile, auto-update, localization (English only), full-screen lock-out breaks.
+**Non-goals (v1):** cloud sync, accounts, telemetry, statistics dashboards, exercise suggestions, multiple schedules, macOS/Linux/mobile, auto-update, localization (English only), Windows kiosk mode.
 
 ## 4. Success metrics
 
@@ -59,7 +59,7 @@ There is **no telemetry** (privacy + memory). Success is measured by engineering
 
 **Daily loop**
 ```
-[Working: countdown] ──(deadline)──► [Break: sound + toast + widget "Break" 5:00]
+[Working: countdown] ──(deadline)──► [Break: sound + toast + full-screen countdown]
         ▲                                         │ (deadline or Skip)
         └─────────────────────────────────────────┘
 Pause at any time: [Paused: frozen] ──Resume──► same phase continues
@@ -76,8 +76,9 @@ Minimize or close widget → [Tray] ; tray click → [Widget]
 **US-02 See the time left** — *As a user, I want a tiny always-visible countdown.*
 - Given the widget is visible, then it shows remaining time and phase (Working / Break / Paused) in a window no larger than 260×64 px (at 100% DPI).
 
-**US-03 Get nudged** — *As a user, I want a clear nudge when it's time to rest, without losing what I'm typing.*
-- Given the work interval ends, then within 1 s: sound plays (if enabled), a Windows notification appears, and (if enabled) the widget appears in Break mode counting down from the break length **without taking keyboard focus**.
+**US-03 Take a break** — *As a user, I want a clear signal to step away and a countdown that tells me when to come back.*
+- Given the work interval ends, then within 1 s sound plays if enabled, Windows receives a notification, and the enabled full-screen overlay covers every monitor with the break countdown.
+- Given the overlay is visible, **Skip break** ends the break and **Add 2 minutes** extends the countdown on every monitor.
 - Given the break ends, then a soft end sound plays, a notification says the break is over, and the next work interval starts automatically.
 
 **US-04 Pause** — *As a user, I want to pause when I'm in a meeting.*
@@ -119,11 +120,12 @@ Minimize or close widget → [Tray] ; tray click → [Widget]
 ### 8.2 Alerts
 | ID | Pri | Requirement |
 |----|-----|-------------|
-| FR-10 | M | At break start: play sound (if enabled), show a Windows notification, and (if `showWidgetOnBreak`) show the widget in Break mode. |
+| FR-10 | M | At break start, play sound if enabled, show a Windows notification, and show the full-screen countdown on every monitor when `showWidgetOnBreak` is enabled. |
 | FR-11 | M | At break end: soft end sound + notification "Break over". Stale end alerts (more than 10 s late) are suppressed. |
 | FR-12 | M | Sound: bundled default chime, or a user file (`.mp3` or `.wav`, ≤ 10 MB, played at most 30 s). Volume 0–100, mute toggle, **Test** button. |
 | FR-13 | M | Missing/corrupt/unsupported audio, or no audio device: fall back to the default chime (or silence) and show a non-blocking notice. Never crash. |
-| FR-14 | M | The break pop-up **must not steal keyboard focus** from the active application. |
+| FR-14 | M | The overlay covers the entire desktop on every monitor until the break ends or is skipped. Its controls can take focus. Windows system shortcuts and secure screens remain available. |
+| FR-15 | M | Every overlay offers **Skip break** and **Add 2 minutes**. Each extension adds two minutes to this break only and updates all overlays. |
 
 ### 8.3 Widget and tray
 | ID | Pri | Requirement |
@@ -188,7 +190,7 @@ Minimize or close widget → [Tray] ; tray click → [Widget]
 | `startWithWindows` | true (installer checkbox pre-checked) | — |
 | `startMinimizedOnLogin` | true | — |
 | `alwaysOnTop` | true | — |
-| `showWidgetOnBreak` | true | — |
+| `showWidgetOnBreak` | true | Show full-screen break overlay |
 | `lowMemoryMode` | true | — |
 | `theme` | `system` | `system` \| `light` \| `dark` |
 
@@ -200,7 +202,7 @@ Full schema and validation: `02-ARCHITECTURE.md` §5.
 |----|------|-----------|------------|
 | R-1 | .NET + WinForms exceeds the memory budget | Medium | Dispose UI when hidden, GC + working-set trim, runtime config knobs, no heavy assemblies; escalation gate in `05` §8 |
 | R-2 | Self-contained runtime makes the installer large | High | Accepted for v1 (no admin, no prerequisites); alternatives in Open Question 1 |
-| R-3 | Toasts suppressed by Focus Assist | High | Sound + non-activating widget pop-up on break; document behavior |
+| R-3 | Toasts suppressed by Focus Assist | High | Break sound and full-screen overlay still work when enabled. |
 | R-4 | Unsigned installer triggers SmartScreen | High (until signed) | Plan code signing before public release; document for beta users |
 | R-5 | Timer drift after sleep or manual clock change | Medium | Wall-clock deadlines, re-evaluation on every wake and on power/time events, fake-clock tests |
 | R-6 | MCI volume/format quirks | Medium | Format allow-list (mp3/wav), fallback to default chime, pre-approved NAudio fallback (`02` D7) |

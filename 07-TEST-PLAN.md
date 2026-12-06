@@ -86,15 +86,15 @@ All use `FakeTimeProvider`; `Advance()` drives timers. Defaults interval 60 min,
 | TC-LIF-08 | Sleep 2 min and resume with 60-min cycle → no false alert; after sleeping past the deadline, behavior matches TC-ENG-11/12/13 | FR-04, FR-06 |
 | TC-LIF-09 | Lock screen ≥ break length then unlock → silent fresh interval | FR-06 |
 | TC-LIF-10 | Change system time manually (±1 h) → no crash; engine re-evaluates | NFR-07 |
-| TC-ALR-01 | Break start: sound + toast + non-activating widget within 1 s | FR-10 |
-| TC-ALR-02 | Type continuously in Notepad during break pop-up: no keystrokes lost, focus unchanged | FR-14 |
+| TC-ALR-01 | Break start: sound, toast, and full-screen overlay on every monitor within 1 s when enabled | FR-10 |
+| TC-ALR-02 | Verify each overlay covers the monitor and taskbar. Add 2 minutes on one screen, verify every countdown updates, then skip on another. Verify natural completion dismisses all overlays as well. | FR-14, FR-15 |
 | TC-ALR-03 | Break end: soft sound + toast; stale (> 10 s) end alert suppressed | FR-11 |
 | TC-ALR-04 | Custom `.mp3` and `.wav` play; volume honored (verify MCI vs NAudio gate) | FR-12 |
 | TC-ALR-05 | Delete the custom file → default chime + one-time notice | FR-13 |
 | TC-ALR-06 | Corrupt/zero-byte audio file → default chime + notice; no crash | FR-13 |
 | TC-ALR-07 | No audio device (disable device) → silent, no crash, logged | FR-13 |
 | TC-ALR-08 | Bluetooth headset connect/disconnect around a break | NFR-07 |
-| TC-ALR-09 | Focus Assist on: no toast possible, sound + widget still appear | R-3 |
+| TC-ALR-09 | Focus Assist suppresses the notification. Sound and overlay still work when enabled. | R-3 |
 | TC-ALR-10 | Sound stops by 30 s with a long file | FR-12 |
 
 ## 5. Installer tests (clean VMs, M7)
@@ -153,7 +153,7 @@ See `05-PERFORMANCE.md` §4–§5 (B1–B9, S1–S4). Record results in the rele
 | Requirement | Verified by |
 |-------------|-------------|
 | FR-01…06 | TC-ENG-01…16, TC-LIF-08…10 |
-| FR-10…14 | TC-ALR-01…10 |
+| FR-10…15 | TC-ALR-01…10 |
 | FR-20…25 | TC-UI-01…08, TC-LIF-01…07 |
 | FR-30…33 | TC-SET-UI-01…10, TC-SET-01…08 |
 | FR-40…46 | TC-INS-01…14, TC-SET-09…11 |
